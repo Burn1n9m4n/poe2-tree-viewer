@@ -1,0 +1,6 @@
+export/
+old_data.json
+diff.json
+__pycache__/
+*.pyc
+.DS_Store

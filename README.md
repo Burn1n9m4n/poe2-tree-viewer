@@ -1,0 +1,69 @@
+# PoE2 passive tree viewer
+
+An interactive Path of Exile 2 (1.0) passive tree planner that runs entirely in the browser. It's built from Grinding Gear Games' official tree export.
+
+Live version: https://burn1n9m4n.github.io/poe2-tree-viewer/
+
+## Features
+
+- Pan and zoom the full tree, with the official node icons and frames
+- Hover any node to see its stats
+- Click a node to allocate the shortest path to it from your class start. Click an allocated node to remove it, along with anything left disconnected
+- Separate point counts for the tree and the ascendancy
+- Class-specific node overrides. For example, Witch gets Spell and Minion Damage nodes and Shadow gets Weak Points, and the right versions show automatically for the class you pick
+- Attribute choices (Str, Dex, Int) on generic attribute nodes
+- Search by node name or stat text
+- Stat totals and a list of allocated notables, with a copy button
+- Undo, saved builds (stored in the browser), and portable build codes for sharing
+- An optional highlight of every node that is new or changed since 0.5.5, with the old text in the tooltip
+
+## How it works
+
+The site is static. A Python build step turns the raw export into a compact file the page can load quickly.
+
+```
+poe2-skilltree-export (GGG)          scripts/build_tree.py           docs/
+  data.json  ~5 MB         ───────►  compact nodes, edges,   ──────►  tree.json  ~0.9 MB
+  assets/*.webp, *.json              arcs, icon lookups,              skills*.webp, frame.webp
+                                     class overrides, diff            index.html (canvas renderer)
+```
+
+- `scripts/build_tree.py` reads `data.json`, cleans the stat markup, resolves each node's icon in the sprite atlas, works out which connections are drawn as arcs, collects the per-class and per-ascendancy node overrides, and writes `docs/tree.json`. It also copies the sprite sheets into `docs/`.
+- `scripts/diff_versions.py` compares two exports by node id and reports added, removed and changed nodes. The build uses it to flag 1.0 changes.
+- `docs/index.html` is a single-file canvas renderer with no dependencies. Pathing is a BFS over the node graph, and removing a node prunes anything no longer connected to the start.
+
+## Building
+
+```bash
+git clone https://github.com/grindinggear/poe2-skilltree-export export
+git -C export fetch --depth 1 origin tag 0.5.5
+git -C export show 0.5.5:data.json > old_data.json
+
+python scripts/build_tree.py export --old old_data.json --out docs
+```
+
+Then serve the folder locally. The page fetches `tree.json`, so opening the file directly won't work.
+
+```bash
+python -m http.server -d docs 8000
+```
+
+GitHub Pages serves the `docs` folder from the `main` branch.
+
+## Known limits
+
+- Keyword tooltips such as Stolen Sight or Darkness aren't in the export, so the page can't show what they do.
+- No Path of Building export.
+- The frame sprite coordinates are written into `index.html`. If GGG changes `assets/frame.json`, they need to be regenerated.
+
+## Credits
+
+Created by Burn1n9m4n using Claude Opus 5.5.
+
+## License and intellectual property
+
+The original code in this repository (`scripts/` and the code in `docs/index.html`) is released under the MIT License. See [LICENSE](LICENSE).
+
+The MIT License does not cover any Grinding Gear Games material. Path of Exile, Path of Exile 2, the passive tree data, node names and stat text, and all game artwork (including the sprite sheets in `docs/`) are the intellectual property of Grinding Gear Games Ltd. All rights in that material remain with them.
+
+This is an unofficial, non-commercial fan project. It isn't affiliated with, endorsed by or approved by Grinding Gear Games. See [NOTICE](NOTICE). If you represent Grinding Gear Games and want anything removed, open an issue and it will be taken down.

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PoE2 1.0 passive tree</title>
+<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute choices, undo, saved builds and shareable build codes. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet in-game planner, dark and precise
+   IDEA: the passive tree screen itself, lit by allocated gold
+   PICTURE: the full tree canvas filling the window
+   COLOUR and TYPE: near-black stone, bone text, PoE gold, teal search; Cinzel titles + Inter
+   LAYOUT: slim control bar, canvas fills, summary drawer on the right */
+:root{color-scheme:dark;--bg:#0c0b0a;--bar:#15130f;--ink:#e9e2d0;--dim:#9b927e;--gold:#e0b354;--line:#2b2720;--teal:#4fd1c5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,select,input{font:inherit;font-size:16px;color:var(--ink);background:#1f1c17;border:1px solid #3a342a;border-radius:8px;min-height:40px;padding:0 10px}
+button{cursor:pointer}button:hover{border-color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px 12px;background:var(--bar);border-bottom:1px solid var(--line)}
+h1{font:600 20px/1.1 Cinzel,serif;margin:0 6px 0 0;color:var(--gold);white-space:nowrap}
+.pts{display:flex;gap:12px;font-size:14px;color:var(--dim);white-space:nowrap}
+.pts b{color:var(--ink);font-size:17px}
+#q{width:clamp(140px,22vw,260px)}
+.sp{flex:1}
+#hits{font-size:13px;color:var(--teal);white-space:nowrap}
+</style>
+<header>
+  <h1>PoE2 passive tree</h1>
+  <select id="cls" aria-label="Class"></select>
+  <select id="asc" aria-label="Ascendancy"></select>
+  <input id="q" type="search" placeholder="Search nodes or stats" aria-label="Search">
+  <span id="hits"></span>
+  <span class="sp"></span>
+  <span class="pts">Tree <b id="pm">0</b> Asc <b id="pa">0</b></span>
+  <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+  <button id="mode" aria-pressed="false" title="Toggle: clicks set attribute choice instead of allocating">Attr mode</button>
+  <button id="chg" aria-pressed="false" title="Highlight nodes new or changed since 0.5.5">1.0 changes</button>
+  <button id="goasc">Ascendancy</button>
+  <button id="home">Fit</button>
+  <button id="reset">Reset</button>
+  <button id="tog">Summary</button>
+</header>
+
+<style>
+main{flex:1;display:flex;position:relative;min-height:0}
+#wrap{flex:1;position:relative;min-height:0}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#tip{position:absolute;pointer-events:none;max-width:340px;background:rgba(18,16,13,.96);border:1px solid #4a4132;border-radius:8px;padding:10px 12px;font-size:13px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#tip h3{margin:0 0 4px;font:600 15px/1.2 Cinzel,serif;color:var(--gold)}
+#tip .k{font-size:12px;color:var(--dim);margin-bottom:6px}
+#tip p{margin:2px 0;color:#b9c6e8}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:15px}
+#legend{position:absolute;right:10px;top:10px;display:flex;gap:14px;font-size:13px;background:rgba(12,11,10,.85);padding:6px 10px;border-radius:8px}#legend i{display:inline-block;width:12px;height:12px;border:3px solid;border-radius:50%;margin-right:6px;vertical-align:-2px}#legend b{color:var(--dim);font-weight:500}
+#credit{position:absolute;right:10px;bottom:10px;font-size:12px;color:var(--dim);background:rgba(12,11,10,.8);padding:4px 10px;border-radius:8px}
+#help{position:absolute;left:10px;bottom:10px;font-size:13px;color:var(--dim);background:rgba(12,11,10,.8);padding:6px 10px;border-radius:8px}
+aside{width:320px;border-left:1px solid var(--line);background:var(--bar);overflow:auto;padding:14px 16px}
+aside h2{font:600 16px/1.2 Cinzel,serif;color:var(--gold);margin:14px 0 6px}
+aside h2:first-child{margin-top:0}
+aside ul{list-style:none;margin:0;padding:0}
+aside li{padding:3px 0;border-bottom:1px solid #221f19;font-size:13.5px}
+aside li span{color:var(--dim)}
+aside .empty{color:var(--dim);font-size:13.5px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.hide{display:none}
+@media(max-width:900px){aside{position:absolute;right:0;top:0;bottom:0;width:min(340px,92vw);z-index:5;box-shadow:-10px 0 30px rgba(0,0,0,.6)}}
+</style>
+<main>
+  <div id="wrap">
+    <canvas id="c"></canvas>
+    <div id="load">Loading tree data…</div>
+    <div id="tip"></div>
+    <div id="legend" class="hide"><span><i style="border-color:#5fd068"></i>New in 1.0 <b id="cn"></b></span><span><i style="border-color:#c58cff"></i>Changed since 0.5.5 <b id="cc"></b></span></div>
+    <div id="credit">Made by Burn1n9m4n with Claude Opus 5.5</div>
+    <div id="help">Drag to pan, wheel or pinch to zoom. Click a node to path to it, click an allocated node to remove it. Shift-click (or Attribute mode) an allocated attribute node to cycle Str, Dex, Int.</div>
+  </div>
+  <aside id="side">
+    <h2>Builds</h2>
+    <div class="row" style="margin-top:0"><select id="blist" aria-label="Saved builds" style="flex:1"></select><button id="bdel">Delete</button></div>
+    <div class="row"><input id="bname" placeholder="Build name" aria-label="Build name" style="flex:1"><button id="bsave">Save</button></div>
+    <div class="row"><button id="bcopy">Copy build code</button><button id="bimp">Paste code</button></div>
+    <div id="impbox" class="hide"><textarea id="code" rows="3" style="width:100%;margin-top:8px;font:13px monospace;color:var(--ink);background:#1f1c17;border:1px solid #3a342a;border-radius:8px;padding:8px" aria-label="Build code"></textarea><div class="row" style="margin-top:6px"><button id="bload">Load code</button></div></div>
+    <p id="bmsg" class="empty" style="margin:6px 0 0;min-height:1.2em"></p>
+    <h2>Attributes</h2>
+    <p class="empty" style="margin:0" id="attrs">No attribute nodes allocated.</p>
+    <div class="row"><button data-all="Strength">All Str</button><button data-all="Dexterity">All Dex</button><button data-all="Intelligence">All Int</button></div>
+    <h2>Notables and keystones</h2>
+    <ul id="nl"><li class="empty">Nothing allocated yet.</li></ul>
+    <h2>Stat totals</h2>
+    <ul id="st"><li class="empty">Allocate nodes to see totals.</li></ul>
+    <div class="row"><button id="copy">Copy summary</button><span id="cmsg" class="empty"></span></div>
+    <h2>Source</h2>
+    <p class="empty">Official export from GGG, <a style="color:var(--gold)" href="https://github.com/grindinggear/poe2-skilltree-export">grindinggear/poe2-skilltree-export</a>, as of Dec 10 2026.</p>
+    <h2>Credits</h2>
+    <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5. Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
+  </aside>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('c'),ctx=cv.getContext('2d'),tip=$('tip');
+let CH={},showCh=false,N=[],E=[],ADJ=[],ASC=[],CLASSES=[],OV={},BASE=[],OVON=new Set();
+let s=0.03,ox=0,oy=0,W=0,H=0,dpr=1;
+let ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
+const AC={Strength:'#c0533f',Dexterity:'#4f9a4a',Intelligence:'#4a73c0'};
+let start=-1,ascId='',ascStart=-1,A=new Set(),B=new Set(),hits=new Set(),hitList=[],hitI=0,hover=-1;
+const R=[38,57,82,57,30,95,34,38];
+const FR={"KeystoneFrameUnallocated":[0,0,109,111],"KeystoneFrameCanAllocate":[109,0,109,111],"KeystoneFrameAllocated":[218,0,109,111],"AscendancyFrameNotableUnallocated":[0,111,103,102],"AscendancyFrameNotableCanAllocate":[103,111,103,102],"AscendancyFrameNotableAllocated":[206,111,103,102],"AscendancyFrameMultichoiceUnallocated":[0,213,103,102],"AscendancyFrameMultichoiceCanAllocate":[103,213,103,102],"AscendancyFrameMultichoiceAllocated":[206,213,103,102],"JewelSocketClusterAltNormal1Small":[327,0,100,100],"JewelSocketClusterAltNormal1Medium":[327,100,100,100],"JewelSocketClusterAltNormal1Large":[327,200,100,100],"JewelSocketClusterAltCanAllocate1Small":[0,315,100,100],"JewelSocketClusterAltCanAllocate1Medium":[100,315,100,100],"JewelSocketClusterAltCanAllocate1Large":[200,315,100,100],"JewelSocketAltNormal":[300,315,100,100],"JewelSocketAltCanAllocate":[427,0,100,100],"JewelSocketAltActive":[427,100,100,100],"AscendancyFrameNormalUnallocated":[427,200,80,80],"AscendancyFrameNormalCanAllocate":[427,280,80,80],"AscendancyFrameNormalAllocated":[0,415,80,80],"OracleFrameNotableUnallocated":[80,415,76,76],"OracleFrameNotableCanAllocate":[156,415,76,76],"OracleFrameNotableAllocated":[232,415,76,76],"NotableFrameUnallocated":[308,415,76,76],"NotableFrameCanAllocate":[384,415,76,76],"NotableFrameAllocated":[527,0,76,76],"JewelFrameUnallocated":[527,76,76,76],"JewelFrameCanAllocate":[527,152,76,76],"JewelFrameAllocated":[527,228,76,76],"BlightedNotableFrameUnallocated":[527,304,76,76],"BlightedNotableFrameCanAllocate":[527,380,76,76],"BlightedNotableFrameAllocated":[0,495,76,76],"PSSkillFrameHighlighted":[427,360,51,51],"PSSkillFrameActive":[460,415,51,51],"PSSkillFrame":[76,495,51,51],"OracleFrameUnallocated":[127,495,51,51],"OracleFrameCanAllocate":[178,495,51,51],"OracleFrameAllocated":[229,495,51,51],"AscendancyStartNode":[478,360,45,45]};
+const IMG={};let ICONS=[],CAN=new Set();
+for(const [k,f] of [['on','skills.webp'],['off','skills-disabled.webp'],['fr','frame.webp']]){const im=new Image();im.onload=()=>draw();im.src=f;IMG[k]=im}
+const ok=im=>im&&im.complete&&im.naturalWidth>0;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function size(){const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;draw()}
+const ro=new ResizeObserver(size);ro.observe($('wrap'));
+
+function fit(){if(!N.length)return;s=Math.min(W/27000,H/27000);ox=W/2;oy=H/2;draw()}
+function center(i,z){s=z||Math.max(s,0.12);ox=W/2-N[i][0]*s;oy=H/2-N[i][1]*s;draw()}
+
+let raf=0;function draw(){if(!raf)raf=requestAnimationFrame(paint)}
+function paint(){
+  raf=0;if(!N.length)return;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0c0b0a';ctx.fillRect(0,0,W,H);
+  ctx.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);
+  const x0=-ox/s-300,y0=-oy/s-300,x1=(W-ox)/s+300,y1=(H-oy)/s+300;
+  const vis=i=>{const n=N[i];return n[0]>x0&&n[0]<x1&&n[1]>y0&&n[1]<y1};
+  const lw=Math.max(5,1.1/s);
+  for(const pass of [0,1]){
+    ctx.beginPath();
+    for(const e of E){
+      const a=e[0],b=e[1];
+      if(N[a][6]||N[b][6])continue;
+      const on=(A.has(a)&&A.has(b))||(B.has(a)&&B.has(b));
+      if((pass===1)!==on)continue;
+      if(!vis(a)&&!vis(b))continue;
+      const p=N[a],q=N[b];
+      if(e.length>2){
+        const cx=e[2],cy=e[3],r=Math.hypot(p[0]-cx,p[1]-cy);
+        const t1=Math.atan2(p[1]-cy,p[0]-cx);let d=Math.atan2(q[1]-cy,q[0]-cx)-t1;
+        while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+        ctx.moveTo(p[0],p[1]);ctx.arc(cx,cy,r,t1,t1+d,d<0);
+      }else{ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1])}
+    }
+    ctx.strokeStyle=pass?'#e8c46a':'#4a4336';ctx.lineWidth=pass?Math.max(14,lw*2.2):Math.max(9,lw);ctx.stroke();
+  }
+  const minr=1.6/s,sprites=s>0.045&&ok(IMG.on)&&ok(IMG.off)&&ok(IMG.fr);
+  for(let i=0;i<N.length;i++){
+    if(!vis(i))continue;const n=N[i],t=n[2];
+    let r=Math.max(R[t],minr*(t===1||t===2?1.6:1));
+    const on=A.has(i)||B.has(i);
+    if(sprites&&t!==5){
+      if(t===4)continue;
+      const st=on?2:CAN.has(i)?1:0,asc=!!n[5],fl=n[10];
+      let fk;
+      if(t===2)fk=['KeystoneFrameUnallocated','KeystoneFrameCanAllocate','KeystoneFrameAllocated'][st];
+      else if(t===6)fk='AscendancyStartNode';
+      else if(t===3)fk=['JewelFrameUnallocated','JewelFrameCanAllocate','JewelFrameAllocated'][st];
+      else if(t===1)fk=(asc?(fl&2?'AscendancyFrameMultichoice':'AscendancyFrameNotable'):(fl&1?'BlightedNotableFrame':'NotableFrame'))+['Unallocated','CanAllocate','Allocated'][st];
+      else fk=asc?'AscendancyFrameNormal'+['Unallocated','CanAllocate','Allocated'][st]:['PSSkillFrame','PSSkillFrameHighlighted','PSSkillFrameActive'][st];
+      const ic=n[9];
+      if(ic>=0){const q=ICONS[ic],w=q[2]*1.5,im=on?IMG.on:IMG.off;
+        ctx.save();ctx.beginPath();ctx.arc(n[0],n[1],w/2,0,7);ctx.clip();ctx.drawImage(im,q[0],q[1],q[2],q[3],n[0]-w/2,n[1]-w/2,w,w);ctx.restore()}
+      else if(!(t===6)){ctx.beginPath();ctx.arc(n[0],n[1],R[t]*0.55,0,7);ctx.fillStyle=on?'#6b5426':'#1c1915';ctx.fill()}
+      const f=FR[fk];if(f){const fw=f[2]*1.5,fh=f[3]*1.5;ctx.drawImage(IMG.fr,f[0],f[1],f[2],f[3],n[0]-fw/2,n[1]-fh/2,fw,fh)}
+      if(on&&t===7&&ATTR.has(i)){ctx.beginPath();ctx.arc(n[0],n[1],R[7]*0.95,0,7);ctx.lineWidth=Math.max(8,2/s);ctx.strokeStyle=AC[ATTR.get(i)];ctx.stroke()}
+      chRing(i,R[t]);
+      if(hits.has(i)){ctx.beginPath();ctx.arc(n[0],n[1],R[t]+Math.max(18,5/s),0,7);ctx.lineWidth=Math.max(6,2/s);ctx.strokeStyle='#4fd1c5';ctx.stroke()}
+      if(i===hover){ctx.beginPath();ctx.arc(n[0],n[1],R[t]+Math.max(10,3/s),0,7);ctx.lineWidth=Math.max(4,1.5/s);ctx.strokeStyle='#fff';ctx.stroke()}
+      continue;
+    }
+    let f,st;
+    if(t===2){f=on?'#ffd77a':'#6b5a3a';st='#e0b354'}
+    else if(t===1){f=on?'#e0b354':'#4f4636';st=on?'#fff1c4':'#a08a5c'}
+    else if(t===3){f=on?'#7fd3ff':'#22313a';st='#5aa9d6'}
+    else if(t===4){f='#1a1814';st='#3a342a'}
+    else if(t===5){f=n===N[start]?'#5a4520':'#2a251d';st='#e0b354'}
+    else if(t===6){f=on?'#e0b354':'#3a2f1e';st='#e0b354'}
+    else{f=on?(t===7&&ATTR.has(i)?AC[ATTR.get(i)]:'#d9a64a'):(n[5]?'#3a3328':'#36322b');st=on?'#ffe2a0':'#57503f'}
+    ctx.beginPath();
+    if(t===2){ctx.moveTo(n[0],n[1]-r);ctx.lineTo(n[0]+r,n[1]);ctx.lineTo(n[0],n[1]+r);ctx.lineTo(n[0]-r,n[1]);ctx.closePath()}
+    else ctx.arc(n[0],n[1],r,0,7);
+    ctx.fillStyle=f;ctx.fill();ctx.lineWidth=Math.max(3,0.8/s);ctx.strokeStyle=st;ctx.stroke();
+    chRing(i,r);
+    if(hits.has(i)){ctx.beginPath();ctx.arc(n[0],n[1],r+Math.max(18,5/s),0,7);ctx.lineWidth=Math.max(6,2/s);ctx.strokeStyle='#4fd1c5';ctx.stroke()}
+    if(i===hover){ctx.beginPath();ctx.arc(n[0],n[1],r+Math.max(10,3/s),0,7);ctx.lineWidth=Math.max(4,1.5/s);ctx.strokeStyle='#fff';ctx.stroke()}
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='center';ctx.textBaseline='top';
+  for(let i=0;i<N.length;i++){
+    const n=N[i],t=n[2];
+    const show=(t===6&&s>0.012)||(t===5&&i===start)||(t===2&&s>0.035)||(t===1&&s>0.11)||(t===3&&s>0.18);
+    if(!show||!vis(i))continue;
+    const X=n[0]*s+ox,Y=n[1]*s+oy+Math.max(R[t],1.6/s)*s+4;
+    const big=t===5||t===6;
+    ctx.font=(big?'600 13px Cinzel,serif':t===2?'600 12px Inter,sans-serif':'11px Inter,sans-serif');
+    ctx.lineWidth=3;ctx.strokeStyle='rgba(12,11,10,.9)';ctx.strokeText(n[3],X,Y);
+    ctx.fillStyle=big||t===2?'#e0b354':(A.has(i)||B.has(i)?'#fff1c4':'#c9bfa8');ctx.fillText(n[3],X,Y);
+  }
+}
+
+function chRing(i,r){const c=CH[i];if(!showCh||!c||OVON.has(i)&&false)return;ctx.beginPath();ctx.arc(N[i][0],N[i][1],r+Math.max(12,3.5/s),0,7);ctx.lineWidth=Math.max(7,2.2/s);ctx.strokeStyle=c===1?'#5fd068':'#c58cff';ctx.stroke()}
+function pick(mx,my){
+  const wx=(mx-ox)/s,wy=(my-oy)/s;let best=-1,bd=1e18;
+  for(let i=0;i<N.length;i++){const n=N[i];const dx=n[0]-wx,dy=n[1]-wy,d=dx*dx+dy*dy;
+    const r=Math.max(R[n[2]],6/s)+4/s;if(d<r*r&&d<bd){bd=d;best=i}}
+  return best;
+}
+function tipShow(i,mx,my){
+  if(i<0){tip.style.display='none';return}
+  const n=N[i],kind=['Passive','Notable','Keystone','Jewel socket','Mastery','Class start','Ascendancy','Attribute'][n[2]];
+  const asc=n[5]?(ASC.find(a=>a[0]===n[5])||[,n[5]])[1]:'';
+  tip.innerHTML='<h3>'+esc(n[3])+'</h3><div class="k">'+esc(kind+(asc?' · '+asc:'')+(OVON.has(i)?' · '+CLASSES[$('cls').value]+' version (base: '+BASE[i][0]+')':''))+'</div>'+(statsOf(i).length?statsOf(i).map(x=>'<p>'+esc(x)+'</p>').join(''):'<p style="color:#9b927e">No stats</p>')+(CH[i]===1?'<p style="color:#5fd068;margin-top:6px">New in 1.0</p>':CH[i]?'<p style="color:#c58cff;margin-top:6px">Changed since 0.5.5. Was: '+esc(CH[i][0])+(CH[i][1].length?' ('+esc(CH[i][1].join('; '))+')':'')+'</p>':'');
+  tip.style.display='block';
+  const tw=tip.offsetWidth,th=tip.offsetHeight;
+  tip.style.left=Math.min(mx+16,W-tw-8)+'px';tip.style.top=(my+16+th>H?my-th-12:my+16)+'px';
+}
+
+function statsOf(i){const n=N[i];if(n[2]===7&&ATTR.has(i))return n[4].map(x=>x.replace('any Attribute',ATTR.get(i)));return n[4]}
+function snap(){hist.push({A:[...A],B:[...B],T:[...ATTR],c:$('cls').value,a:ascId});if(hist.length>200)hist.shift()}
+function undo(){const h=hist.pop();if(!h)return;if($('cls').value!==h.c){$('cls').value=h.c;setClass(h.c,true)}setAsc(h.a,true);A=new Set(h.A);B=new Set(h.B);ATTR=new Map(h.T);update()}
+const CYC=['Strength','Dexterity','Intelligence'];
+function cycleAttr(i){snap();const c=ATTR.get(i);ATTR.set(i,CYC[(CYC.indexOf(c)+1)%3]);update()}
+function passMain(i){const n=N[i];return !n[5]&&n[2]!==4&&(n[2]!==5||i===start)}
+function passAsc(i){return N[i][5]===ascId}
+function path(set,pass,to){
+  const prev=new Map();const qd=[...set];for(const x of qd)prev.set(x,-1);
+  for(let h=0;h<qd.length;h++){const u=qd[h];if(u===to)break;
+    for(const v of ADJ[u])if(!prev.has(v)&&pass(v)){prev.set(v,u);qd.push(v)}}
+  if(!prev.has(to))return null;const p=[];let c=to;while(c!==-1&&!set.has(c)){p.push(c);c=prev.get(c)}return p;
+}
+function prune(set,root,pass){
+  const keep=new Set([root]),qd=[root];
+  for(let h=0;h<qd.length;h++)for(const v of ADJ[qd[h]])if(set.has(v)&&!keep.has(v)&&pass(v)){keep.add(v);qd.push(v)}
+  return keep;
+}
+function click(i,shift){
+  if(i<0)return;const n=N[i];
+  if((shift||attrMode)&&n[2]===7&&A.has(i)){cycleAttr(i);return}
+  if(attrMode)return;
+  snap();
+  if(n[5]){
+    if(n[5]!==ascId)return;
+    if(B.has(i)){if(i===ascStart){hist.pop();return}B.delete(i);B=prune(B,ascStart,passAsc)}
+    else{const p=path(B,passAsc,i);if(p)p.forEach(x=>B.add(x))}
+  }else{
+    if(!passMain(i)){hist.pop();return}
+    if(A.has(i)){if(i===start){hist.pop();return}A.delete(i);A=prune(A,start,passMain);for(const k of [...ATTR.keys()])if(!A.has(k))ATTR.delete(k)}
+    else{const p=path(A,passMain,i);if(p)p.forEach(x=>{A.add(x);if(N[x][2]===7&&!ATTR.has(x))ATTR.set(x,lastAttr)})}
+  }
+  update();
+}
+
+function update(){
+  CAN=new Set();for(const i of A)for(const v of ADJ[i])if(!A.has(v)&&passMain(v))CAN.add(v);for(const i of B)for(const v of ADJ[i])if(!B.has(v)&&passAsc(v))CAN.add(v);
+  $('pm').textContent=A.size-1;$('pa').textContent=Math.max(0,B.size-1);
+  const all=[...A,...B].filter(i=>N[i][2]!==5&&N[i][2]!==6);
+  const nk=all.filter(i=>N[i][2]===1||N[i][2]===2).sort((a,b)=>N[b][2]-N[a][2]||N[a][3].localeCompare(N[b][3]));
+  $('nl').innerHTML=nk.length?nk.map(i=>'<li>'+esc(N[i][3])+' <span>'+(N[i][2]===2?'keystone':N[i][5]?'ascendancy':'')+'</span></li>').join(''):'<li class="empty">Nothing allocated yet.</li>';
+  const tot=new Map();
+  for(const i of all)for(const line of statsOf(i)){
+    if(/^(Option|Anoint):/.test(line))continue;
+    const nums=line.match(/\d+(\.\d+)?/g);
+    if(nums&&nums.length===1){const k=line.replace(/\d+(\.\d+)?/,'#');tot.set(k,(tot.get(k)||0)+parseFloat(nums[0]))}
+    else tot.set(line,(tot.get(line)||0)+1);
+  }
+  const rows=[...tot].map(([k,v])=>k.includes('#')?k.replace('#',+v.toFixed(2)):(v>1?k+' (x'+v+')':k)).sort();
+  $('st').innerHTML=rows.length?rows.map(r=>'<li>'+esc(r)+'</li>').join(''):'<li class="empty">Allocate nodes to see totals.</li>';
+  const at=all.filter(i=>N[i][2]===7);const cnt={Strength:0,Dexterity:0,Intelligence:0};at.forEach(i=>cnt[ATTR.get(i)||'Strength']++);
+  $('attrs').textContent=at.length?at.length+' nodes: '+cnt.Strength+' Str, '+cnt.Dexterity+' Dex, '+cnt.Intelligence+' Int (+'+(cnt.Strength*5)+' / +'+(cnt.Dexterity*5)+' / +'+(cnt.Intelligence*5)+')':'No attribute nodes allocated.';
+  try{localStorage.setItem('poe2tree-v2',JSON.stringify(ser()))}catch(e){}
+  draw();
+}
+
+function applyOv(){
+  for(const i of OVON){N[i][3]=BASE[i][0];N[i][4]=BASE[i][1];N[i][9]=BASE[i][2]}OVON=new Set();
+  for(const key of [CLASSES[$('cls').value],ascId])for(const [k,v] of Object.entries(OV[key]||{})){const i=+k;N[i][3]=v[0];N[i][4]=v[1];if(v[2]>=0)N[i][9]=v[2];OVON.add(i)}
+  if($('q').value)search();
+}
+function setClass(ci,keep){
+  start=N.findIndex(n=>n[2]===5&&n[7].includes(+ci));
+  const name=CLASSES[ci];
+  const opts=ASC.filter(a=>a[2]===name);
+  $('asc').innerHTML=opts.map(a=>'<option value="'+esc(a[0])+'">'+esc(a[1])+'</option>').join('');
+  if(!keep){A=new Set([start]);setAsc(opts[0]?opts[0][0]:'')}
+}
+function setAsc(id,keep){
+  ascId=id;$('asc').value=id;ascStart=N.findIndex(n=>n[2]===6&&n[5]===id);
+  if(!keep)B=ascStart>=0?new Set([ascStart]):new Set();applyOv();update();
+}
+
+let lastAttr='Dexterity';
+function ser(){return {v:2,c:CLASSES[$('cls').value],a:ascId,A:[...A].map(i=>N[i][8]),B:[...B].map(i=>N[i][8]),T:[...ATTR].map(([i,v])=>[N[i][8],v[0]])}}
+function load(o){
+  const ci=CLASSES.indexOf(o.c);if(ci<0||!ASC.some(a=>a[0]===o.a))throw 0;
+  snap();$('cls').value=ci;setClass(ci,true);setAsc(o.a,true);
+  const m=x=>ID.get(x);A=new Set(o.A.map(m).filter(x=>x!==undefined));B=new Set(o.B.map(m).filter(x=>x!==undefined));
+  A.add(start);if(ascStart>=0)B.add(ascStart);A=prune(A,start,passMain);B=ascStart>=0?prune(B,ascStart,passAsc):B;
+  const full={S:'Strength',D:'Dexterity',I:'Intelligence'};ATTR=new Map();for(const [id,v] of o.T||[]){const i=m(id);if(i!==undefined&&A.has(i))ATTR.set(i,full[v])}
+  update();
+}
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))),dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
+function builds(){try{return JSON.parse(localStorage.getItem('poe2tree-builds')||'{}')}catch(e){return {}}}
+function listBuilds(sel){const b=builds(),k=Object.keys(b).sort();$('blist').innerHTML='<option value="">'+(k.length?'Load a saved build…':'No saved builds yet')+'</option>'+k.map(n=>'<option'+(n===sel?' selected':'')+'>'+esc(n)+'</option>').join('')}
+const msg=t=>{$('bmsg').textContent=t};
+$('bsave').addEventListener('click',()=>{const n=$('bname').value.trim()||($('cls').selectedOptions[0].text+' '+$('asc').selectedOptions[0]?.text);const b=builds();b[n]=ser();try{localStorage.setItem('poe2tree-builds',JSON.stringify(b));listBuilds(n);msg('Saved "'+n+'" in this browser')}catch(e){msg('This browser blocked saving. Use Copy build code instead.')}});
+$('blist').addEventListener('change',e=>{const b=builds()[e.target.value];if(b){load(b);$('bname').value=e.target.value;msg('Loaded "'+e.target.value+'"')}});
+$('bdel').addEventListener('click',()=>{const n=$('blist').value;if(!n)return;const b=builds();delete b[n];try{localStorage.setItem('poe2tree-builds',JSON.stringify(b))}catch(e){}listBuilds();msg('Deleted "'+n+'"')});
+$('bcopy').addEventListener('click',async()=>{const c=enc(ser());$('code').value=c;try{await navigator.clipboard.writeText(c);msg('Build code copied. Paste it here on any device to load it.')}catch(e){$('impbox').classList.remove('hide');$('code').select();msg('Copy was blocked, so the code is in the box below.')}});
+$('bimp').addEventListener('click',()=>{$('impbox').classList.toggle('hide');$('code').focus()});
+$('bload').addEventListener('click',()=>{try{load(dec($('code').value));msg('Build loaded')}catch(e){msg('That code could not be read.')}});
+document.querySelectorAll('[data-all]').forEach(b=>b.addEventListener('click',()=>{snap();lastAttr=b.dataset.all;for(const i of A)if(N[i][2]===7)ATTR.set(i,lastAttr);update()}));
+$('undo').addEventListener('click',undo);
+$('chg').addEventListener('click',()=>{showCh=!showCh;$('chg').setAttribute('aria-pressed',showCh);$('chg').style.borderColor=showCh?'#c58cff':'';$('chg').style.color=showCh?'#c58cff':'';$('legend').classList.toggle('hide',!showCh);try{localStorage.setItem('poe2tree-ch',showCh?'1':'')}catch(e){}draw()});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();undo()}});
+$('mode').addEventListener('click',()=>{attrMode=!attrMode;$('mode').setAttribute('aria-pressed',attrMode);$('mode').style.borderColor=attrMode?'#e0b354':'';$('mode').style.color=attrMode?'#e0b354':''});
+function search(){
+  const q=$('q').value.trim().toLowerCase();hits=new Set();hitList=[];hitI=0;
+  if(q.length>=2)N.forEach((n,i)=>{if(n[3].toLowerCase().includes(q)||n[4].some(x=>x.toLowerCase().includes(q))){hits.add(i);hitList.push(i)}});
+  $('hits').textContent=q.length>=2?hitList.length+' found'+(hitList.length?', Enter to jump':''):'';draw();
+}
+$('q').addEventListener('input',search);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&hitList.length){center(hitList[hitI%hitList.length],Math.max(s,0.2));hitI++}});
+$('cls').addEventListener('change',e=>{snap();ATTR=new Map();setClass(e.target.value)});
+$('asc').addEventListener('change',e=>{snap();setAsc(e.target.value)});
+$('home').addEventListener('click',fit);
+$('goasc').addEventListener('click',()=>{if(ascStart>=0)center(ascStart,0.22)});
+$('reset').addEventListener('click',()=>{snap();ATTR=new Map();A=new Set([start]);B=ascStart>=0?new Set([ascStart]):new Set();update()});
+$('tog').addEventListener('click',()=>{$('side').classList.toggle('hide');size()});
+if(matchMedia('(max-width:900px)').matches)$('side').classList.add('hide');
+$('copy').addEventListener('click',async()=>{
+  const t=$('cls').selectedOptions[0].text+' / '+$('asc').selectedOptions[0]?.text+'\nTree points: '+(A.size-1)+', Ascendancy points: '+Math.max(0,B.size-1)+'\n\nNotables:\n'+[...$('nl').children].map(l=>'- '+l.textContent).join('\n')+'\n\nTotals:\n'+[...$('st').children].map(l=>'- '+l.textContent).join('\n');
+  try{await navigator.clipboard.writeText(t);$('cmsg').textContent='Copied'}catch(e){$('cmsg').textContent='Copy was blocked'}
+});
+
+setTimeout(()=>{const h=$('help');if(h)h.style.display='none'},12000);
+const ptr=new Map();let drag=null,moved=0,pinch=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.offsetX,y:e.offsetY});moved=0;drag={x:e.offsetX,y:e.offsetY};if(ptr.size===2){const [a,b]=[...ptr.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+cv.addEventListener('pointermove',e=>{
+  if(ptr.has(e.pointerId)){
+    const p=ptr.get(e.pointerId);
+    if(ptr.size===2){p.x=e.offsetX;p.y=e.offsetY;const [a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoom(d/pinch,(a.x+b.x)/2,(a.y+b.y)/2);pinch=d;moved=99;return}
+    const dx=e.offsetX-p.x,dy=e.offsetY-p.y;p.x=e.offsetX;p.y=e.offsetY;moved+=Math.abs(dx)+Math.abs(dy);ox+=dx;oy+=dy;cv.style.cursor='grabbing';tip.style.display='none';draw();return;
+  }
+  const i=pick(e.offsetX,e.offsetY);if(i!==hover){hover=i;draw()}tipShow(i,e.offsetX,e.offsetY);
+});
+const up=e=>{ptr.delete(e.pointerId);cv.style.cursor='grab';if(ptr.size<2)pinch=0;if(e.type==='pointerup'&&moved<6&&ptr.size===0){const i=pick(e.offsetX,e.offsetY);click(i,e.shiftKey);tipShow(i,e.offsetX,e.offsetY)}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerleave',()=>{hover=-1;tip.style.display='none';draw()});
+function zoom(f,mx,my){const ns=Math.min(1.5,Math.max(0.006,s*f));ox=mx-(mx-ox)*ns/s;oy=my-(my-oy)*ns/s;s=ns;draw()}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*0.0015),e.offsetX,e.offsetY)},{passive:false});
+
+(async()=>{
+  try{
+    const res=await fetch('tree.json');const rd=res.body.getReader();const parts=[];let got=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('load').textContent='Loading tree data… '+Math.round(got/1024)+' KB'}
+    const D=JSON.parse(await new Blob(parts).text());
+    CH=D.ch||{};N=D.nodes;E=D.edges;ICONS=D.icons;OV=D.ov||{};BASE=N.map(n=>[n[3],n[4],n[9]]);ASC=D.asc;CLASSES=D.classes;ADJ=N.map(()=>[]);
+    for(const [a,b] of E){ADJ[a].push(b);ADJ[b].push(a)}
+    N.forEach((n,i)=>ID.set(n[8],i));
+    const cl=CLASSES.map((c,i)=>[c,i]).filter(([c])=>ASC.some(a=>a[2]===c));
+    $('cls').innerHTML=cl.map(([c,i])=>'<option value="'+i+'">'+esc(c)+'</option>').join('');
+    $('load').remove();size();fit();
+    const vals=Object.values(CH);$('cn').textContent=vals.filter(v=>v===1).length;$('cc').textContent=vals.filter(v=>v!==1).length;
+    try{if(localStorage.getItem('poe2tree-ch'))$('chg').click()}catch(e){}
+    listBuilds();
+    let ok=false;
+    try{const v2=JSON.parse(localStorage.getItem('poe2tree-v2'));if(v2){load(v2);ok=true}}catch(e){}
+    if(!ok)try{const v1=JSON.parse(localStorage.getItem('poe2tree-v1'));if(v1&&CLASSES[v1.c]){load({c:CLASSES[v1.c],a:v1.a,A:v1.A.map(i=>N[i]&&N[i][8]),B:v1.B.map(i=>N[i]&&N[i][8])});ok=true}}catch(e){}
+    if(!ok){const si=CLASSES.indexOf('Shadow');$('cls').value=si;setClass(si);setAsc('Shadow2')}
+    hist=[];
+  }catch(err){$('load').textContent='Could not load the tree data.'}
+})();
+}
+</script>
+</body>
+</html>
