@@ -2,6 +2,17 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.13.0] - 2026-12-11
+
+### Added
+- Weapon set passive points. Choose Main, Set 1 or Set 2 above the map to decide where clicks spend points. Set nodes path from the main tree or the same set, are ringed in rose (Set 1) or blue (Set 2), and have their own point counters.
+- Stat totals show the main tree plus the selected set. The notables list tags set nodes.
+- Weapon sets are saved per stage and carried through share links, build codes and saved builds.
+- The .build export marks set nodes with `weapon_set` 1 or 2.
+
+### Changed
+- A stage's level is now its end level. In the .build export, nodes new in a stage appear from the level after the previous stage ends.
+
 ## [0.12.0] - 2026-12-11
 
 ### Added
@@ -96,4 +107,4 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Added
 - First release: pan and zoom the full 1.0 tree, hover for stats, click to allocate the shortest path from your class start, search by name or stat, tree and ascendancy point counts, and stat totals.
 
-[0.12.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md
+[0.13.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md

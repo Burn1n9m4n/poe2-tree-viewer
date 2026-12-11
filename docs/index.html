@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PoE2 1.0 passive tree</title>
-<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute and variant choices, hidden nodes that unlock when you take the node that reveals them (search still finds them, marked as locked), undo, saved builds, share links, in-game Build Planner (.build) export, pathing cost on hover, a jewel radius overlay, keyword definitions in tooltips, and toggles for notable names and full-colour icons, and stage tabs for planning a tree act by act. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
+<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute and variant choices, hidden nodes that unlock when you take the node that reveals them (search still finds them, marked as locked), undo, saved builds, share links, in-game Build Planner (.build) export, pathing cost on hover, a jewel radius overlay, keyword definitions in tooltips, and toggles for notable names and full-colour icons, stage tabs for planning a tree act by act, and weapon set point allocation. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -40,7 +40,7 @@ h1{font:600 20px/1.1 Cinzel,serif;margin:0 6px 0 0;color:var(--gold);white-space
   <input id="q" type="search" placeholder="Search nodes or stats" aria-label="Search">
   <span id="hits"></span>
   <span class="sp"></span>
-  <span class="pts">Tree <b id="pm">0</b> Asc <b id="pa">0</b></span>
+  <span class="pts">Tree <b id="pm">0</b> Set 1 <b id="pw1" style="color:#fb7185">0</b> Set 2 <b id="pw2" style="color:#60a5fa">0</b> Asc <b id="pa">0</b></span>
   <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
   <button id="mode" aria-pressed="false" title="Toggle: clicks on allocated nodes pick attributes or variants instead of removing them">Pick mode</button>
   <button id="chg" aria-pressed="false" title="Highlight nodes new or changed since 0.5.5">1.0 changes</button>
@@ -86,6 +86,8 @@ aside .empty{color:var(--dim);font-size:13.5px}
 #stages .diff{font-size:13px;color:var(--dim);white-space:nowrap}
 #stages .diff b{color:#67e8f9;font-weight:600}#stages .diff i{color:#f87171;font-style:normal;font-weight:600}
 #stages .mini{min-height:34px;padding:0 10px;font-size:14px}
+#stages .wm{display:inline-flex;gap:0;margin-left:6px}#stages .wm .mini{border-radius:0}#stages .wm .mini:first-child{border-radius:8px 0 0 8px}#stages .wm .mini:last-child{border-radius:0 8px 8px 0}
+#stages .wmb[data-w="0"].on{border-color:var(--gold);color:var(--gold)}#stages .wmb[data-w="1"].on{border-color:#fb7185;color:#fb7185}#stages .wmb[data-w="2"].on{border-color:#60a5fa;color:#60a5fa}
 </style>
 <div id="stages" aria-label="Build stages"></div>
 <main>
@@ -95,7 +97,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <div id="tip"></div>
     <div id="legend" class="hide"><span><i style="border-color:#5fd068"></i>New in 1.0 <b id="cn"></b></span><span><i style="border-color:#c58cff"></i>Changed since 0.5.5 <b id="cc"></b></span></div>
     <div id="credit">Made by Burn1n9m4n with Claude Opus 5.5</div>
-    <div id="help">Drag to pan, wheel or pinch to zoom. Click a node to path to it, click an allocated node to remove it. Shift-click (or Pick mode) an allocated attribute or choice node to cycle its options.</div>
+    <div id="help">Drag to pan, wheel or pinch to zoom. Click a node to path to it, click an allocated node to remove it. Shift-click (or Pick mode) an allocated attribute or choice node to cycle its options. Use Main, Set 1 and Set 2 above the map to choose where points go.</div>
   </div>
   <aside id="side">
     <h2>Builds</h2>
@@ -117,7 +119,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <div class="row"><button data-all="Strength">All Str</button><button data-all="Dexterity">All Dex</button><button data-all="Intelligence">All Int</button></div>
     <h2>Notables and keystones</h2>
     <ul id="nl"><li class="empty">Nothing allocated yet.</li></ul>
-    <h2>Stat totals</h2>
+    <h2 id="sth">Stat totals</h2>
     <ul id="st"><li class="empty">Allocate nodes to see totals.</li></ul>
     <div class="row"><button id="copy">Copy summary</button><span id="cmsg" class="empty"></span></div>
     <h2>Sources</h2>
@@ -132,7 +134,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
     </ul>
     <h2>Credits</h2>
     <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
-    <p class="empty">Version 0.12.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
+    <p class="empty">Version 0.13.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
     <h2>Disclaimer</h2>
     <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
   </aside>
@@ -144,7 +146,7 @@ const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d'),tip=$('tip');
 let KW={},CH={},showCh=false,N=[],E=[],ADJ=[],ASC=[],CLASSES=[],OV={},BASE=[],OVON=new Set();
 let s=0.03,ox=0,oy=0,W=0,H=0,dpr=1;
-let ST=[{n:'Act 1',l:'',d:null}],cur=0,PREV=null,NAMES=true,COLOR=false,JR=0,HP=new Set(),CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
+let WS=[new Set(),new Set()],WM=0,ST=[{n:'Act 1',l:'',d:null}],cur=0,PREV=null,NAMES=true,COLOR=false,JR=0,HP=new Set(),CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
 const AC={Strength:'#c0533f',Dexterity:'#4f9a4a',Intelligence:'#4a73c0'};
 let start=-1,ascId='',ascStart=-1,A=new Set(),B=new Set(),hits=new Set(),hitList=[],hitI=0,hover=-1;
 const R=[38,57,82,57,30,95,34,38];
@@ -186,13 +188,17 @@ function paint(){
     }
     ctx.strokeStyle=pass?'#e8c46a':'#4a4336';ctx.lineWidth=pass?Math.max(14,lw*2.2):Math.max(9,lw);ctx.stroke();
   }
+  for(let k=0;k<2;k++){if(!WS[k].size)continue;ctx.beginPath();
+    for(const e of E){const a=e[0],b=e[1];if(N[a][2]===4||N[b][2]===4)continue;const ia=A.has(a)||WS[k].has(a),ib=A.has(b)||WS[k].has(b);if(!(ia&&ib&&(WS[k].has(a)||WS[k].has(b))))continue;
+      const p=N[a],q=N[b];if(e.length>2){const cx=e[2],cy=e[3],r=Math.hypot(p[0]-cx,p[1]-cy);const t1=Math.atan2(p[1]-cy,p[0]-cx);let dd=Math.atan2(q[1]-cy,q[0]-cx)-t1;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;ctx.moveTo(p[0],p[1]);ctx.arc(cx,cy,r,t1,t1+dd,dd<0)}else{ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1])}}
+    ctx.strokeStyle=WC[k];ctx.lineWidth=Math.max(14,lw*2.2);ctx.stroke()}
   const minr=1.6/s,sprites=s>0.045&&ok(IMG.on)&&ok(IMG.off)&&ok(IMG.fr);
   for(let i=0;i<N.length;i++){
     if(!vis(i))continue;
     if(hid(i)){if(hits.has(i))ghost(i,sprites);continue}
     const n=N[i],t=n[2];
     let r=Math.max(R[t],minr*(t===1||t===2?1.6:1));
-    const on=A.has(i)||B.has(i);
+    const ws=WS[0].has(i)?0:WS[1].has(i)?1:-1;const on=A.has(i)||B.has(i)||ws>=0;
     if(sprites&&t!==5){
       if(t===4)continue;
       const st=on?2:CAN.has(i)?1:0,asc=!!n[5],fl=n[10];
@@ -208,7 +214,7 @@ function paint(){
       else if(!(t===6)){ctx.beginPath();ctx.arc(n[0],n[1],R[t]*0.55,0,7);ctx.fillStyle=on?'#6b5426':'#1c1915';ctx.fill()}
       const f=FR[fk];if(f){const fw=f[2]*1.5,fh=f[3]*1.5;ctx.drawImage(IMG.fr,f[0],f[1],f[2],f[3],n[0]-fw/2,n[1]-fh/2,fw,fh)}
       if(on&&t===7&&ATTR.has(i)){ctx.beginPath();ctx.arc(n[0],n[1],R[7]*0.95,0,7);ctx.lineWidth=Math.max(8,2/s);ctx.strokeStyle=AC[ATTR.get(i)];ctx.stroke()}
-      chRing(i,R[t]);stRing(i,R[t]);
+      chRing(i,R[t]);stRing(i,R[t]);wRing(i,R[t]);
       if(hits.has(i)){ctx.beginPath();ctx.arc(n[0],n[1],R[t]+Math.max(18,5/s),0,7);ctx.lineWidth=Math.max(6,2/s);ctx.strokeStyle='#4fd1c5';ctx.stroke()}
       if(i===hover){ctx.beginPath();ctx.arc(n[0],n[1],R[t]+Math.max(10,3/s),0,7);ctx.lineWidth=Math.max(4,1.5/s);ctx.strokeStyle='#fff';ctx.stroke()}
       continue;
@@ -225,7 +231,7 @@ function paint(){
     if(t===2){ctx.moveTo(n[0],n[1]-r);ctx.lineTo(n[0]+r,n[1]);ctx.lineTo(n[0],n[1]+r);ctx.lineTo(n[0]-r,n[1]);ctx.closePath()}
     else ctx.arc(n[0],n[1],r,0,7);
     ctx.fillStyle=f;ctx.fill();ctx.lineWidth=Math.max(3,0.8/s);ctx.strokeStyle=st;ctx.stroke();
-    chRing(i,r);stRing(i,r);
+    chRing(i,r);stRing(i,r);wRing(i,r);
     if(hits.has(i)){ctx.beginPath();ctx.arc(n[0],n[1],r+Math.max(18,5/s),0,7);ctx.lineWidth=Math.max(6,2/s);ctx.strokeStyle='#4fd1c5';ctx.stroke()}
     if(i===hover){ctx.beginPath();ctx.arc(n[0],n[1],r+Math.max(10,3/s),0,7);ctx.lineWidth=Math.max(4,1.5/s);ctx.strokeStyle='#fff';ctx.stroke()}
   }
@@ -256,6 +262,7 @@ function ghost(i,sprites){
   if(i===hover){ctx.beginPath();ctx.arc(n[0],n[1],r+Math.max(24,7/s),0,7);ctx.lineWidth=Math.max(4,1.5/s);ctx.strokeStyle='#fff';ctx.stroke()}
 }
 function lockedBy(i){const u=N[i][11];if(Array.isArray(u))return 'choose '+vlabel(u[0],u[1])+' on '+N[u[0]][3];const a=N[u][5]?(ASC.find(x=>x[0]===N[u][5])||[,''])[1]:'';return 'allocate '+N[u][3]+(a?' ('+a+')':'')}
+function wRing(i,r){const ws=WS[0].has(i)?0:WS[1].has(i)?1:-1;if(ws<0)return;ctx.beginPath();ctx.arc(N[i][0],N[i][1],r+Math.max(5,1.6/s),0,7);ctx.lineWidth=Math.max(7,2.4/s);ctx.strokeStyle=WC[ws];ctx.stroke()}
 function stRing(i,r){if(!PREV)return;const on=has(i),was=PREV.has(i);if(on===was||N[i][2]===5||N[i][2]===6)return;ctx.beginPath();ctx.arc(N[i][0],N[i][1],r+Math.max(6,2/s),0,7);ctx.lineWidth=Math.max(6,2.2/s);ctx.strokeStyle=on?'#67e8f9':'rgba(248,113,113,0.85)';ctx.stroke()}
 function chRing(i,r){const c=CH[i];if(!showCh||!c||OVON.has(i)&&false)return;ctx.beginPath();ctx.arc(N[i][0],N[i][1],r+Math.max(12,3.5/s),0,7);ctx.lineWidth=Math.max(7,2.2/s);ctx.strokeStyle=c===1?'#5fd068':'#c58cff';ctx.stroke()}
 function pick(mx,my){
@@ -264,7 +271,7 @@ function pick(mx,my){
     const r=Math.max(R[n[2]],6/s)+4/s;if(d<r*r&&d<bd){bd=d;best=i}}
   return best;
 }
-function pathTo(i){if(i<0||has(i)||hid(i))return null;const n=N[i];if(n[5])return n[5]===ascId&&passAsc(i)?path(B,passAsc,i):null;return passMain(i)?path(A,passMain,i):null}
+function pathTo(i){if(i<0||hid(i))return null;const n=N[i];if(n[5])return !has(i)&&n[5]===ascId&&passAsc(i)?path(B,passAsc,i):null;if(WM){const k=WM-1;if(A.has(i)||WS[k].has(i)||!passMain(i))return null;return path(new Set([...A,...WS[k]]),passMain,i)}if(A.has(i))return null;return passMain(i)?path(A,passMain,i):null}
 const spaced=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2');
 function kwHTML(i){const ks=(N[i][14]||[]).filter(k=>!/^\d/.test(k));if(!ks.length)return '';
   const seen=new Set(),rows=[];for(const k of ks){const d=KW[k],term=d?d[0]:spaced(k);if(seen.has(term))continue;seen.add(term);
@@ -281,7 +288,8 @@ function tipShow(i,mx,my){
   tip.style.left=Math.min(mx+16,W-tw-8)+'px';tip.style.top=(my+16+th>H?my-th-12:my+16)+'px';
 }
 
-const has=i=>A.has(i)||B.has(i);
+const has=i=>A.has(i)||B.has(i)||WS[0].has(i)||WS[1].has(i);
+const WC=['#fb7185','#60a5fa'];
 function hid(i){const u=N[i][11];if(Array.isArray(u))return !has(u[0])||(CHO.get(u[0])||0)!==u[1];return u!==undefined&&u>=0&&!has(u)}
 const vlabel=(i,j)=>{const v=N[i][12][j];return v[0]===N[i][3]&&v[1].length?v[1][0]:v[0]};
 function statsOf(i){const n=N[i];if(n[2]===7&&ATTR.has(i))return n[4].map(x=>x.replace('any Attribute',ATTR.get(i)));if(n[12]&&n[12].length&&has(i)){const v=n[12][CHO.get(i)||0];return n[4].concat(v[1])}return n[4]}
@@ -289,7 +297,9 @@ function snap(){hist.push(JSON.parse(JSON.stringify(ser())));if(hist.length>200)
 function undo(){const h=hist.pop();if(!h)return;loadRaw(h)}
 const CYC=['Strength','Dexterity','Intelligence'];
 function cycleChoice(i){snap();CHO.set(i,((CHO.get(i)||0)+1)%N[i][12].length);B=prune(B,ascStart,passAsc);A=prune(A,start,passMain);cleanSide();update()}
-function cleanSide(){for(const k of [...ATTR.keys()])if(!A.has(k))ATTR.delete(k);for(const k of [...CHO.keys()])if(!has(k))CHO.delete(k)}
+function pruneW(){for(let k=0;k<2;k++){for(const x of [...WS[k]])if(A.has(x))WS[k].delete(x);const keep=new Set(),q=[];for(const a of A)for(const v of ADJ[a])if(WS[k].has(v)&&!keep.has(v)&&passMain(v)){keep.add(v);q.push(v)}
+  for(let h=0;h<q.length;h++)for(const v of ADJ[q[h]])if(WS[k].has(v)&&!keep.has(v)&&passMain(v)){keep.add(v);q.push(v)}WS[k]=new Set([...WS[k]].filter(x=>keep.has(x)))}}
+function cleanSide(){pruneW();for(const k of [...ATTR.keys()])if(!A.has(k)&&!WS[0].has(k)&&!WS[1].has(k))ATTR.delete(k);for(const k of [...CHO.keys()])if(!has(k))CHO.delete(k)}
 function cycleAttr(i){snap();const c=ATTR.get(i);ATTR.set(i,CYC[(CYC.indexOf(c)+1)%3]);update()}
 function passMain(i){const n=N[i];return !hid(i)&&!n[5]&&n[2]!==4&&(n[2]!==5||i===start)}
 function passAsc(i){return N[i][5]===ascId&&!hid(i)}
@@ -306,7 +316,7 @@ function prune(set,root,pass){
 }
 function click(i,shift){
   if(i<0)return;const n=N[i];
-  if((shift||attrMode)&&n[2]===7&&A.has(i)){cycleAttr(i);return}
+  if((shift||attrMode)&&n[2]===7&&(A.has(i)||WS[0].has(i)||WS[1].has(i))){cycleAttr(i);return}
   if((shift||attrMode)&&n[12]&&n[12].length>1&&has(i)){cycleChoice(i);return}
   if(attrMode)return;
   snap();
@@ -314,20 +324,26 @@ function click(i,shift){
     if(n[5]!==ascId)return;
     if(B.has(i)){if(i===ascStart){hist.pop();return}B.delete(i);B=prune(B,ascStart,passAsc);A=prune(A,start,passMain);B=prune(B,ascStart,passAsc);cleanSide()}
     else{const p=path(B,passAsc,i);if(p)p.reverse().forEach(x=>B.add(x))}
+  }else if(WM){
+    const k=WM-1;if(!passMain(i)||A.has(i)){hist.pop();if(A.has(i))msg('That node is already on the main tree, so it is active for both weapon sets.');return}
+    if(WS[k].has(i)){WS[k].delete(i);pruneW();cleanSide()}
+    else{const base=new Set([...A,...WS[k]]);const p=path(base,passMain,i);if(p)p.reverse().forEach(x=>{WS[k].add(x);if(N[x][2]===7&&!ATTR.has(x))ATTR.set(x,lastAttr)})}
   }else{
     if(!passMain(i)){hist.pop();return}
     if(A.has(i)){if(i===start){hist.pop();return}A.delete(i);A=prune(A,start,passMain);A=prune(A,start,passMain);B=ascStart>=0?prune(B,ascStart,passAsc):B;cleanSide()}
-    else{const p=path(A,passMain,i);if(p)p.reverse().forEach(x=>{A.add(x);if(N[x][2]===7&&!ATTR.has(x))ATTR.set(x,lastAttr)})}
+    else{const p=path(A,passMain,i);if(p)p.reverse().forEach(x=>{A.add(x);if(N[x][2]===7&&!ATTR.has(x))ATTR.set(x,lastAttr)});pruneW()}
   }
   update();
 }
 
 function update(){
-  CAN=new Set();for(const i of A)for(const v of ADJ[i])if(!A.has(v)&&passMain(v))CAN.add(v);for(const i of B)for(const v of ADJ[i])if(!B.has(v)&&passAsc(v))CAN.add(v);
-  $('pm').textContent=A.size-1;$('pa').textContent=Math.max(0,B.size-1);
-  const all=[...A,...B].filter(i=>N[i][2]!==5&&N[i][2]!==6);
+  CAN=new Set();{const base=WM?new Set([...A,...WS[WM-1]]):A;for(const i of base)for(const v of ADJ[i])if(!base.has(v)&&passMain(v))CAN.add(v)}for(const i of B)for(const v of ADJ[i])if(!B.has(v)&&passAsc(v))CAN.add(v);
+  $('pm').textContent=A.size-1;$('pw1').textContent=WS[0].size;$('pw2').textContent=WS[1].size;$('pa').textContent=Math.max(0,B.size-1);
+  const all=[...A,...B,...(WM?WS[WM-1]:[])].filter(i=>N[i][2]!==5&&N[i][2]!==6);
+  $('sth').textContent=WM?'Stat totals (main tree + Set '+WM+')':'Stat totals (main tree)';
   const nk=all.filter(i=>N[i][2]===1||N[i][2]===2).sort((a,b)=>N[b][2]-N[a][2]||N[a][3].localeCompare(N[b][3]));
-  $('nl').innerHTML=nk.length?nk.map(i=>'<li>'+esc(N[i][3])+' <span>'+(N[i][2]===2?'keystone':N[i][5]?'ascendancy':'')+'</span></li>').join(''):'<li class="empty">Nothing allocated yet.</li>';
+  const wn=[0,1].flatMap(k=>[...WS[k]].filter(i=>N[i][2]===1&&!(WM&&WM-1===k)).map(i=>[i,k]));
+  $('nl').innerHTML=(nk.length||wn.length)?nk.map(i=>'<li>'+esc(N[i][3])+' <span>'+(N[i][2]===2?'keystone':N[i][5]?'ascendancy':WS[0].has(i)?'set 1':WS[1].has(i)?'set 2':'')+'</span></li>').join('')+wn.map(([i,k])=>'<li>'+esc(N[i][3])+' <span>set '+(k+1)+'</span></li>').join(''):'<li class="empty">Nothing allocated yet.</li>';
   const tot=new Map();
   for(const i of all)for(const line of statsOf(i)){
     if(/^(Option|Anoint):/.test(line))continue;
@@ -363,14 +379,15 @@ function setAsc(id,keep){
 }
 
 let lastAttr='Dexterity';
-function stageData(){return {A:[...A].map(i=>N[i][8]),B:[...B].map(i=>N[i][8]),T:[...ATTR].map(([i,v])=>[N[i][8],v[0]]),V:[...CHO].map(([i,v])=>[N[i][8],v])}}
+function stageData(){return {W1:[...WS[0]].map(i=>N[i][8]),W2:[...WS[1]].map(i=>N[i][8]),A:[...A].map(i=>N[i][8]),B:[...B].map(i=>N[i][8]),T:[...ATTR].map(([i,v])=>[N[i][8],v[0]]),V:[...CHO].map(([i,v])=>[N[i][8],v])}}
 function flush(){ST[cur].d=stageData()}
 function ser(){flush();return {v:3,c:CLASSES[$('cls').value],a:ascId,cur,S:ST.map(s=>Object.assign({n:s.n,l:s.l},s.d))}}
 function applyStage(o){
   const m=x=>ID.get(x);A=new Set((o.A||[]).map(m).filter(x=>x!==undefined));B=new Set((o.B||[]).map(m).filter(x=>x!==undefined));
   CHO=new Map();for(const [id,v] of o.V||[]){const i=m(id);if(i!==undefined)CHO.set(i,v)}
   A.add(start);if(ascStart>=0)B.add(ascStart);B=ascStart>=0?prune(B,ascStart,passAsc):B;A=prune(A,start,passMain);B=ascStart>=0?prune(B,ascStart,passAsc):B;
-  const full={S:'Strength',D:'Dexterity',I:'Intelligence'};ATTR=new Map();for(const [id,v] of o.T||[]){const i=m(id);if(i!==undefined&&A.has(i))ATTR.set(i,full[v])}
+  WS=[new Set((o.W1||[]).map(m).filter(x=>x!==undefined)),new Set((o.W2||[]).map(m).filter(x=>x!==undefined))];pruneW();
+  const full={S:'Strength',D:'Dexterity',I:'Intelligence'};ATTR=new Map();for(const [id,v] of o.T||[]){const i=m(id);if(i!==undefined&&(A.has(i)||WS[0].has(i)||WS[1].has(i)))ATTR.set(i,full[v])}
 }
 function setPrev(){PREV=null;if(cur>0&&ST[cur-1].d){const m=x=>ID.get(x);PREV=new Set([...ST[cur-1].d.A,...ST[cur-1].d.B].map(m).filter(x=>x!==undefined&&N[x][2]!==5&&N[x][2]!==6))}}
 function renderStages(){
@@ -378,11 +395,13 @@ function renderStages(){
   el.innerHTML=ST.map((s,k)=>'<button class="tab'+(k===cur?' on':'')+'" data-k="'+k+'" title="Double-click to rename">'+esc(s.n)+'</button>').join('')
     +'<button class="mini" id="stAdd" title="New stage, copied from this one">+ Stage</button>'
     +(ST.length>1?'<button class="mini" id="stDel" title="Delete this stage">Delete stage</button>':'')
-    +'<span class="lvl">Level <input id="stLvl" type="number" min="1" max="100" inputmode="numeric" aria-label="Character level for this stage"></span>'
+    +'<span class="wm" role="group" aria-label="Allocate points to">'+['Main','Set 1','Set 2'].map((x,k)=>'<button class="mini wmb'+(WM===k?' on':'')+'" data-w="'+k+'">'+x+'</button>').join('')+'</span>'
+    +'<span class="lvl" title="Character level at the end of this stage">End level <input id="stLvl" type="number" min="1" max="100" inputmode="numeric" aria-label="Character level for this stage"></span>'
     +'<span class="diff" id="stDiff"></span>';
   $('stLvl').value=ST[cur].l||'';$('stLvl').placeholder='~'+estLevel(cur);
   el.querySelectorAll('.tab').forEach(b=>{b.addEventListener('click',()=>switchStage(+b.dataset.k));b.addEventListener('dblclick',()=>renameStage(+b.dataset.k,b))});
   $('stAdd').addEventListener('click',addStage);
+  el.querySelectorAll('.wmb').forEach(b=>b.addEventListener('click',()=>{WM=+b.dataset.w;renderStages();HP=new Set();update()}));
   if($('stDel'))$('stDel').addEventListener('click',delStage);
   $('stLvl').addEventListener('change',e=>{const v=Math.max(1,Math.min(100,parseInt(e.target.value)||0));ST[cur].l=v||'';e.target.value=ST[cur].l;update()});
 }
@@ -400,7 +419,7 @@ function renameStage(k,btn){const inp=document.createElement('input');inp.classN
 function loadRaw(o){
   const ci=CLASSES.indexOf(o.c);if(ci<0||!ASC.some(a=>a[0]===o.a))throw 0;
   $('cls').value=ci;setClass(ci,true);setAsc(o.a,true);
-  if(o.v===3&&Array.isArray(o.S)&&o.S.length){ST=o.S.map((s,k)=>({n:String(s.n||('Stage '+(k+1))).slice(0,24),l:s.l||'',d:{A:s.A||[],B:s.B||[],T:s.T||[],V:s.V||[]}}));cur=Math.min(Math.max(0,o.cur|0),ST.length-1)}
+  if(o.v===3&&Array.isArray(o.S)&&o.S.length){ST=o.S.map((s,k)=>({n:String(s.n||('Stage '+(k+1))).slice(0,24),l:s.l||'',d:{A:s.A||[],B:s.B||[],W1:s.W1||[],W2:s.W2||[],T:s.T||[],V:s.V||[]}}));cur=Math.min(Math.max(0,o.cur|0),ST.length-1)}
   else{ST=[{n:'Act 1',l:'',d:{A:o.A||[],B:o.B||[],T:o.T||[],V:o.V||[]}}];cur=0}
   applyStage(ST[cur].d);setPrev();renderStages();update();
 }
@@ -417,13 +436,14 @@ function packBuild(o){
   const str=s=>{const b=new TextEncoder().encode(s||'');u(b.length);b.forEach(x=>out.push(x))};
   const set=a=>{const s=[...new Set(a)].sort((x,y)=>x-y);u(s.length);let p=0;for(const x of s){u(x-p);p=x}};
   const skip=new Set(N.filter(n=>n[2]===5||n[2]===6).map(n=>n[8]));
-  u(4);u(CLASSES.indexOf(o.c));str(o.a);u(o.S.length);u(o.cur||0);
-  let pa=new Set(),pb=new Set();const Tm=new Map(),Vm=new Map();
+  u(5);u(CLASSES.indexOf(o.c));str(o.a);u(o.S.length);u(o.cur||0);
+  let pa=new Set(),pb=new Set(),pw=[new Set(),new Set()];const Tm=new Map(),Vm=new Map();
   o.S.forEach((s,k)=>{
     str(s.n===('Act '+(k+1))?'':s.n);u(+s.l||0);
     const a=new Set(s.A.filter(x=>!skip.has(x))),b=new Set(s.B.filter(x=>!skip.has(x)));
     set([...a].filter(x=>!pa.has(x)));set([...pa].filter(x=>!a.has(x)));
     set([...b].filter(x=>!pb.has(x)));set([...pb].filter(x=>!b.has(x)));
+    for(let k=0;k<2;k++){const w=new Set(s['W'+(k+1)]||[]);set([...w].filter(x=>!pw[k].has(x)));set([...pw[k]].filter(x=>!w.has(x)));pw[k]=w}
     pa=a;pb=b;(s.T||[]).forEach(([id,v])=>Tm.set(id,v));(s.V||[]).forEach(([id,v])=>Vm.set(id,v));
   });
   set([...Tm].filter(e=>e[1]==='S').map(e=>e[0]));set([...Tm].filter(e=>e[1]==='I').map(e=>e[0]));
@@ -437,17 +457,18 @@ function unpackBuild(s){
   const u=()=>{let v=0,m=1,c;do{if(i>=by.length)throw 0;c=by[i++];v+=(c&127)*m;m*=128}while(c&128);return v};
   const str=()=>{const n=u(),r=new TextDecoder().decode(by.slice(i,i+n));i+=n;return r};
   const set=()=>{const n=u(),r=[];let p=0;for(let k=0;k<n;k++){p+=u();r.push(p)}return r};
-  if(u()!==4)throw 0;const c=CLASSES[u()],a=str(),cnt=u(),cur=u();
-  const S=[];let pa=new Set(),pb=new Set();
+  const ver=u();if(ver!==4&&ver!==5)throw 0;const c=CLASSES[u()],a=str(),cnt=u(),cur=u();
+  const S=[];let pa=new Set(),pb=new Set(),pw=[new Set(),new Set()];
   for(let k=0;k<cnt;k++){const n=str()||('Act '+(k+1)),l=u()||'';
     const aa=set(),ar=new Set(set()),ba=set(),br=new Set(set());
     pa=new Set([...[...pa].filter(x=>!ar.has(x)),...aa]);pb=new Set([...[...pb].filter(x=>!br.has(x)),...ba]);
-    S.push({n,l,A:[...pa],B:[...pb]})}
+    const st={n,l,A:[...pa],B:[...pb]};if(ver>=5)for(let k=0;k<2;k++){const wa=set(),wr=new Set(set());pw[k]=new Set([...[...pw[k]].filter(x=>!wr.has(x)),...wa]);st['W'+(k+1)]=[...pw[k]]}
+    S.push(st)}
   const Ts=new Set(set()),Ti=new Set(set());const V=[];const vn=u();let p=0;for(let k=0;k<vn;k++){p+=u();V.push([p,u()])}
   const order=ids=>{const want=new Set(ids.map(x=>ID.get(x)).filter(x=>x!==undefined));const st=N.findIndex(n=>n[2]===5&&n[7].includes(CLASSES.indexOf(c)));
     const seen=new Set([st]),q=[st],res=[];for(let h=0;h<q.length;h++)for(const v of ADJ[q[h]])if(want.has(v)&&!seen.has(v)){seen.add(v);q.push(v);res.push(N[v][8])}
     for(const x of ids)if(!res.includes(x))res.push(x);return res};
-  S.forEach(st=>{st.A=order(st.A);st.T=st.A.filter(id=>{const x=ID.get(id);return x!==undefined&&N[x][2]===7}).map(id=>[id,Ts.has(id)?'S':Ti.has(id)?'I':'D']);
+  S.forEach(st=>{st.A=order(st.A);st.T=[...st.A,...(st.W1||[]),...(st.W2||[])].filter(id=>{const x=ID.get(id);return x!==undefined&&N[x][2]===7}).map(id=>[id,Ts.has(id)?'S':Ti.has(id)?'I':'D']);
     const bs=new Set(st.B),as=new Set(st.A);st.V=V.filter(([id])=>bs.has(id)||as.has(id))});
   return {v:3,c,a,cur:Math.min(cur,cnt-1),S};
 }
@@ -457,13 +478,15 @@ function buildFile(){
   const nm=$('bname').value.trim()||($('cls').selectedOptions[0].text+' '+($('asc').selectedOptions[0]?.text||''));
   const ent=i=>{const n=N[i],id=n[13];if(n[2]===7&&ATTR.has(i))return {id,additional_text:'Choose '+ATTR.get(i)};if(n[12]&&n[12].length)return {id,additional_text:'Choose '+vlabel(i,CHO.get(i)||0)};return id};
   let ps;
-  if(ST.length<2)ps=[...A].filter(i=>N[i][2]!==5).map(ent).concat([...B].filter(i=>N[i][2]!==6).map(ent));
+  const went=(i,k)=>{const e=ent(i);return typeof e==='string'?{id:e,weapon_set:k}:Object.assign(e,{weapon_set:k})};
+  if(ST.length<2)ps=[...A].filter(i=>N[i][2]!==5).map(ent).concat([...B].filter(i=>N[i][2]!==6).map(ent),[...WS[0]].map(i=>went(i,1)),[...WS[1]].map(i=>went(i,2)));
   else{flush();const L=[];for(let k=0;k<ST.length;k++){const est=Math.max(1,(ST[k].d.A||[]).length);L.push(Math.max(+ST[k].l||est,k?L[k-1]+1:1))}
     const info=new Map();
     ST.forEach((s,k)=>{const T=new Map((s.d.T||[]).map(([id,v])=>[id,{S:'Strength',D:'Dexterity',I:'Intelligence'}[v]])),V=new Map(s.d.V||[]);
-      for(const id of [...s.d.A,...s.d.B]){const i=ID.get(id);if(i===undefined||N[i][2]===5||N[i][2]===6)continue;
-        const e=info.get(id)||{f:k,l:k,i};e.l=k;e.t=T.get(id);e.v=V.get(id);info.set(id,e)}});
-    ps=[...info.values()].sort((a,b)=>a.f-b.f).map(e=>{const n=N[e.i],o={id:n[13],level_interval:[e.f===0?1:L[e.f],e.l===ST.length-1?100:L[e.l+1]-1]};
+      const ent2=(id,w)=>{const i=ID.get(id);if(i===undefined||N[i][2]===5||N[i][2]===6)return;const key=id+':'+w;
+        const e=info.get(key)||{f:k,l:k,i,w};e.l=k;e.t=T.get(id);e.v=V.get(id);info.set(key,e)};
+      for(const id of [...s.d.A,...s.d.B])ent2(id,0);for(const id of s.d.W1||[])ent2(id,1);for(const id of s.d.W2||[])ent2(id,2)});
+    ps=[...info.values()].sort((a,b)=>a.f-b.f).map(e=>{const n=N[e.i],o={id:n[13],...(e.w?{weapon_set:e.w}:{}),level_interval:[e.f===0?1:L[e.f-1]+1,e.l===ST.length-1?100:L[e.l]]};
       if(n[2]===7&&e.t)o.additional_text='Choose '+e.t;else if(n[12]&&n[12].length)o.additional_text='Choose '+vlabel(e.i,e.v||0);return o});}
   return {name:nm,link:shareURL(),description:'Made with the PoE2 passive tree viewer by Burn1n9m4n'+(ST.length>1?'. Stages: '+ST.map(s=>s.n).join(', '):''),ascendancy:ascId,passives:ps};
 }
@@ -514,11 +537,11 @@ function hitLabel(){
 }
 $('q').addEventListener('input',search);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&hitList.length){center(hitList[hitI%hitList.length],Math.max(s,0.2));hitI++}});
-$('cls').addEventListener('change',e=>{snap();ATTR=new Map();CHO=new Map();ST=[{n:'Act 1',l:'',d:null}];cur=0;PREV=null;setClass(e.target.value);renderStages();update()});
+$('cls').addEventListener('change',e=>{snap();ATTR=new Map();CHO=new Map();ST=[{n:'Act 1',l:'',d:null}];cur=0;PREV=null;WS=[new Set(),new Set()];setClass(e.target.value);renderStages();update()});
 $('asc').addEventListener('change',e=>{snap();setAsc(e.target.value);A=prune(A,start,passMain);cleanSide();ST.forEach((s,k)=>{if(k!==cur&&s.d)s.d.B=[]});update()});
 $('home').addEventListener('click',fit);
 $('goasc').addEventListener('click',()=>{if(ascStart>=0)center(ascStart,0.22)});
-$('reset').addEventListener('click',()=>{snap();ATTR=new Map();CHO=new Map();A=new Set([start]);B=ascStart>=0?new Set([ascStart]):new Set();update()});
+$('reset').addEventListener('click',()=>{snap();ATTR=new Map();CHO=new Map();WS=[new Set(),new Set()];A=new Set([start]);B=ascStart>=0?new Set([ascStart]):new Set();update()});
 $('tog').addEventListener('click',()=>{$('side').classList.toggle('hide');size()});
 if(matchMedia('(max-width:900px)').matches)$('side').classList.add('hide');
 $('copy').addEventListener('click',async()=>{
