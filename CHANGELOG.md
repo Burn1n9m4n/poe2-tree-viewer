@@ -2,6 +2,16 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-12-11
+
+### Added
+- Stage tabs for planning a tree act by act (Act 1, Act 2, Endgame and so on), each with its own allocation, attribute and variant choices.
+  - "+ Stage" copies the current stage as a starting point. Double-click a tab to rename it. "Delete stage" removes the current one.
+  - Each stage can have a character level. If left blank, it is estimated from the points spent.
+  - Nodes new since the previous stage are ringed in cyan, nodes refunded since then in red, with a running count next to the tabs.
+- Share links, build codes and saved builds carry every stage. Older single-tree links and saves still load as one stage.
+- The .build export turns stages into per-passive level ranges, so the in-game Build Planner reveals each stage's nodes from that stage's level.
+
 ## [0.9.0] - 2026-12-11
 
 ### Added
@@ -75,4 +85,4 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Added
 - First release: pan and zoom the full 1.0 tree, hover for stats, click to allocate the shortest path from your class start, search by name or stat, tree and ascendancy point counts, and stat totals.
 
-[0.9.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md
+[0.10.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md

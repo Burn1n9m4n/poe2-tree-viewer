@@ -19,6 +19,7 @@ Live version: https://burn1n9m4n.github.io/poe2-tree-viewer/
 - Export to a Build Planner `.build` file that the game can load and highlight on your in-game tree
 - Route preview and point cost when you hover a node, and a jewel radius overlay
 - Display toggles for notable names and full-colour icons
+- Stage tabs for planning a tree act by act, with what changed since the previous stage highlighted. Stages carry through share links and the `.build` export (as per-passive level ranges)
 - An optional highlight of every node that is new or changed since 0.5.5, with the old text in the tooltip
 
 ## How it works
