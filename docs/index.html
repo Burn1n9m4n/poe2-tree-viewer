@@ -147,6 +147,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
       <li><span>Tree data and node art:</span> Grinding Gear Games' official <a style="color:var(--gold)" href="https://github.com/grindinggear/poe2-skilltree-export">poe2-skilltree-export</a> (1.0, Dec 10 2026)</li>
       <li><span>Keyword definitions:</span> the <a style="color:var(--gold)" href="https://github.com/repoe-fork/poe2">RePoE</a> export of the game files (0.5.5 data for now)</li>
       <li><span>Gem list:</span> the same <a style="color:var(--gold)" href="https://github.com/repoe-fork/poe2">RePoE</a> export (0.5.5), plus 1.0 gems seen in exported Build Planner files</li>
+      <li><span>Visit counts:</span> <a style="color:var(--gold)" href="https://www.goatcounter.com">GoatCounter</a>, with no cookies or personal data</li>
       <li><span>Jewel radius sizes:</span> <a style="color:var(--gold)" href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2">Path of Building Community (PoE2)</a> data</li>
       <li><span>.build file format:</span> GGG's <a style="color:var(--gold)" href="https://www.pathofexile.com/developer/docs/game">Build Planner developer docs</a></li>
       <li><span>Feature ideas:</span> share links, route cost and the jewel radius overlay were inspired by <a style="color:var(--gold)" href="https://poe2db.tw/us/passive-skill-tree/">poe2db's passive tree</a></li>
@@ -155,7 +156,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
     </ul>
     <h2>Credits</h2>
     <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
-    <p class="empty">Version 0.14.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
+    <p class="empty">Version 0.14.1. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
     <h2>Disclaimer</h2>
     <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
   </aside>
@@ -598,7 +599,7 @@ function importBuilds(files){
     const fn=files[0].name.replace(/\.(build|json)$/i,''),parts=fn.split(' - ');let name=(files[0].j.name||'').replace(/^Level\s*\d+\s*-\s*\d+\s*(\([^)]*\))?\s*(-\s*)?/i,'').trim();
   if(!name)name=(parts.length>1?parts.slice(1).join(' - '):files.length>1?'':fn).trim()||((files[0].j.author?files[0].j.author+' ':'')+'imported build');
   return {o:{v:3,c,a,cur:0,S,P},name,author:files[0].j.author}}
-$('bin').addEventListener('click',()=>$('binf').click());
+$('bin').addEventListener('click',()=>{gcEvent('import-build');$('binf').click()});
 $('binf').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
   try{let list=[];for(const f of fs){if(/\.zip$/i.test(f.name))list=list.concat(await unzip(await f.arrayBuffer()));else list.push({name:f.name,txt:await f.text()})}
     const r=importBuilds(list);load(r.o);$('bname').value=r.name.slice(0,60);
@@ -615,15 +616,15 @@ $('bimp').addEventListener('click',()=>{$('impbox').classList.toggle('hide');$('
 $('bload').addEventListener('click',()=>{try{load(readCode($('code').value));msg('Build loaded')}catch(e){msg('That code could not be read.')}});
 document.querySelectorAll('[data-all]').forEach(b=>b.addEventListener('click',()=>{snap();lastAttr=b.dataset.all;for(const i of A)if(N[i][2]===7)ATTR.set(i,lastAttr);update()}));
 $('undo').addEventListener('click',undo);
-$('blink').addEventListener('click',async()=>{const u=shareURL();try{history.replaceState(null,'',u)}catch(e){}try{await navigator.clipboard.writeText(u);msg('Share link copied. Anyone who opens it gets this tree.')}catch(e){$('impbox').classList.remove('hide');$('code').value=u;$('code').select();msg('Copy was blocked, so the link is in the box below.')}});
-$('bfile').addEventListener('click',async()=>{const b=buildFile(),txt=JSON.stringify(b,null,2);
+$('blink').addEventListener('click',async()=>{gcEvent('copy-share-link');const u=shareURL();try{history.replaceState(null,'',u)}catch(e){}try{await navigator.clipboard.writeText(u);msg('Share link copied. Anyone who opens it gets this tree.')}catch(e){$('impbox').classList.remove('hide');$('code').value=u;$('code').select();msg('Copy was blocked, so the link is in the box below.')}});
+$('bfile').addEventListener('click',async()=>{gcEvent('download-build');const b=buildFile(),txt=JSON.stringify(b,null,2);
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=(b.name.replace(/[^A-Za-z0-9 _-]/g,'').trim()||'build')+'.build';document.body.appendChild(a);a.click();a.remove();
     msg('Saved. Put it in Documents/My Games/Path of Exile 2/BuildPlanner, then pick it from the Build Planner button on your in-game tree.')}catch(e){}
   try{await navigator.clipboard.writeText(txt)}catch(e){}});
 const saveOpt=()=>{try{localStorage.setItem('poe2tree-opt',JSON.stringify({n:NAMES,c:COLOR}))}catch(e){}};
 $('optNames').addEventListener('change',e=>{NAMES=e.target.checked;saveOpt();draw()});
 $('optColor').addEventListener('change',e=>{COLOR=e.target.checked;saveOpt();draw()});
-$('bshort').addEventListener('click',async()=>{
+$('bshort').addEventListener('click',async()=>{gcEvent('shorten-link');
   const long=shareURL(),fallback='https://is.gd/create.php?url='+encodeURIComponent(long);
   const show=(text,href,label)=>{const m=$('bmsg');m.textContent=text;if(href){const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener';a.style.color='var(--gold)';a.textContent=label;m.append(' ',a)}};
   show('Shortening...');
@@ -706,6 +707,14 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*0.001
   }catch(err){$('load').textContent='Could not load the tree data.'}
 })();
 }
+</script>
+<script>
+/* Visit counts with GoatCounter (https://www.goatcounter.com): no cookies and no personal data.
+   Runs only on the GitHub Pages site. The #build part of share links is never sent. */
+const GC_SITE='https://burn1n9m4n.goatcounter.com/count';
+if(location.hostname==='burn1n9m4n.github.io'){const s=document.createElement('script');s.async=true;s.dataset.goatcounter=GC_SITE;s.src='https://gc.zgo.at/count.js';
+  s.onload=()=>{if(location.hash.length>2)gcEvent('opened-shared-build')};document.head.appendChild(s)}
+function gcEvent(n){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:n,title:n,event:true})}catch(e){}}
 </script>
 </body>
 </html>

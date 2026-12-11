@@ -2,6 +2,11 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.14.1] - 2026-12-11
+
+### Added
+- Anonymous visit counts with GoatCounter, on the GitHub Pages site only. No cookies or personal data, and the build in a share link is never sent. It also counts clicks on Copy share link, Shorten link, Download .build and Import .build, and visits that open a shared build.
+
 ## [0.14.0] - 2026-12-11
 
 ### Added

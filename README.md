@@ -91,6 +91,10 @@ See [CHANGELOG.md](CHANGELOG.md). Releases are automatic: when a new version hea
 
 Created by Burn1n9m4n using Claude Opus 5.5.
 
+## Privacy
+
+The GitHub Pages site counts visits with [GoatCounter](https://www.goatcounter.com): no cookies, no personal data, and the build in a share link is never sent. Saved builds stay in your browser.
+
 ## License and intellectual property
 
 The original code in this repository (`scripts/` and the code in `docs/index.html`) is released under the MIT License. See [LICENSE](LICENSE).
