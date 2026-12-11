@@ -11,7 +11,8 @@ Live version: https://burn1n9m4n.github.io/poe2-tree-viewer/
 - Click a node to allocate the shortest path to it from your class start. Click an allocated node to remove it, along with anything left disconnected
 - Separate point counts for the tree and the ascendancy
 - Class-specific node overrides. For example, Witch gets Spell and Minion Damage nodes and Shadow gets Weak Points, and the right versions show automatically for the class you pick
-- Attribute choices (Str, Dex, Int) on generic attribute nodes
+- Attribute choices (Str, Dex, Int) on generic attribute nodes, and variant choices on pick-one nodes such as The Grand Heist or Lessons in War
+- Hidden nodes stay hidden until you take the node that reveals them, for example Oracle's Unseen Path, Lessons in War's variants or the Oath of the Brotherhood chain
 - Search by node name or stat text
 - Stat totals and a list of allocated notables, with a copy button
 - Undo, saved builds (stored in the browser), and portable build codes for sharing

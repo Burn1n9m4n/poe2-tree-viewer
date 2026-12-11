@@ -45,6 +45,17 @@ def icon(v):
     return -1
 ids=[k for k,v in N.items() if 'x' in v]
 idx={k:i for i,k in enumerate(ids)}
+VAR={}
+for k in ids:
+    for j,ve in enumerate(N[k].get('variantEffects',[]) or []):
+        VAR[str(ve.get('effect'))]=[k,j]
+def ucon(v):
+    u=v.get('unlockConstraint')
+    if not u: return -1
+    s=str(u['nodes'][0])
+    if s in idx: return idx[s]
+    if s in VAR: return [idx[VAR[s][0]],VAR[s][1]]
+    return -1
 nodes=[]
 for k in ids:
     v=N[k]
@@ -57,16 +68,20 @@ for k in ids:
     elif v.get('isNotable'): t=1
     elif v.get('isGenericAttribute'): t=7
     stats=[clean(s) for s in v.get('stats',[])]
+    variants=[]
     for ve in v.get('variantEffects',[]) or []:
-        if ve.get('stats'): stats.append('Option: '+'; '.join(clean(s) for s in ve['stats']))
-        elif ve.get('grantedSkill'): stats.append('Option: grants skill '+ve['grantedSkill'].get('typeLine',''))
+        ov=d['skillOverrides'].get(str(ve.get('effect')),{})
+        label=ov.get('name') or (ve.get('grantedSkill') or {}).get('typeLine','') or 'Option'
+        vs=[clean(s) for s in (ve.get('stats') or ov.get('stats') or [])]
+        if ve.get('grantedSkill'): vs=['Grants skill: '+ve['grantedSkill'].get('typeLine','')]+vs
+        variants.append([label,vs])
     if v.get('recipe'): stats.append('Anoint: '+', '.join(v['recipe']))
     name=v.get('name','')
     if t==5:
         si=v['classStartIndex']; name=' / '.join(cls_names[i] for i in si if i in cls_names)
     asc=v.get('ascendancyId','')
     if t==6 and asc in asc_names: name=asc_names[asc][0]
-    nodes.append([round(v['x']),round(v['y']),t,name,stats,asc,1 if v.get('hideConnection') else 0, v.get('classStartIndex') or [], int(k), icon(v), (1 if v.get('isBlighted') else 0)|(2 if (v.get('isMultipleChoiceVariant') or v.get('isMultipleChoice')) else 0)])
+    nodes.append([round(v['x']),round(v['y']),t,name,stats,asc,1 if v.get('hideConnection') else 0, v.get('classStartIndex') or [], int(k), icon(v), (1 if v.get('isBlighted') else 0)|(2 if (v.get('isMultipleChoiceVariant') or v.get('isMultipleChoice')) else 0), ucon(v), variants])
 edges=[];seen=set()
 for k in ids:
     v=N[k]

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PoE2 1.0 passive tree</title>
-<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute choices, undo, saved builds and shareable build codes. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
+<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute and variant choices, hidden nodes that unlock when you take the node that reveals them, undo, saved builds and shareable build codes. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -42,7 +42,7 @@ h1{font:600 20px/1.1 Cinzel,serif;margin:0 6px 0 0;color:var(--gold);white-space
   <span class="sp"></span>
   <span class="pts">Tree <b id="pm">0</b> Asc <b id="pa">0</b></span>
   <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
-  <button id="mode" aria-pressed="false" title="Toggle: clicks set attribute choice instead of allocating">Attr mode</button>
+  <button id="mode" aria-pressed="false" title="Toggle: clicks on allocated nodes pick attributes or variants instead of removing them">Pick mode</button>
   <button id="chg" aria-pressed="false" title="Highlight nodes new or changed since 0.5.5">1.0 changes</button>
   <button id="goasc">Ascendancy</button>
   <button id="home">Fit</button>
@@ -80,7 +80,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <div id="tip"></div>
     <div id="legend" class="hide"><span><i style="border-color:#5fd068"></i>New in 1.0 <b id="cn"></b></span><span><i style="border-color:#c58cff"></i>Changed since 0.5.5 <b id="cc"></b></span></div>
     <div id="credit">Made by Burn1n9m4n with Claude Opus 5.5</div>
-    <div id="help">Drag to pan, wheel or pinch to zoom. Click a node to path to it, click an allocated node to remove it. Shift-click (or Attribute mode) an allocated attribute node to cycle Str, Dex, Int.</div>
+    <div id="help">Drag to pan, wheel or pinch to zoom. Click a node to path to it, click an allocated node to remove it. Shift-click (or Pick mode) an allocated attribute or choice node to cycle its options.</div>
   </div>
   <aside id="side">
     <h2>Builds</h2>
@@ -112,7 +112,7 @@ const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d'),tip=$('tip');
 let CH={},showCh=false,N=[],E=[],ADJ=[],ASC=[],CLASSES=[],OV={},BASE=[],OVON=new Set();
 let s=0.03,ox=0,oy=0,W=0,H=0,dpr=1;
-let ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
+let CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
 const AC={Strength:'#c0533f',Dexterity:'#4f9a4a',Intelligence:'#4a73c0'};
 let start=-1,ascId='',ascStart=-1,A=new Set(),B=new Set(),hits=new Set(),hitList=[],hitI=0,hover=-1;
 const R=[38,57,82,57,30,95,34,38];
@@ -140,7 +140,7 @@ function paint(){
     ctx.beginPath();
     for(const e of E){
       const a=e[0],b=e[1];
-      if(N[a][6]||N[b][6]||N[a][2]===4||N[b][2]===4)continue;
+      if(N[a][6]||N[b][6]||N[a][2]===4||N[b][2]===4||hid(a)||hid(b))continue;
       const on=(A.has(a)&&A.has(b))||(B.has(a)&&B.has(b));
       if((pass===1)!==on)continue;
       if(!vis(a)&&!vis(b))continue;
@@ -156,7 +156,7 @@ function paint(){
   }
   const minr=1.6/s,sprites=s>0.045&&ok(IMG.on)&&ok(IMG.off)&&ok(IMG.fr);
   for(let i=0;i<N.length;i++){
-    if(!vis(i))continue;const n=N[i],t=n[2];
+    if(!vis(i)||hid(i))continue;const n=N[i],t=n[2];
     let r=Math.max(R[t],minr*(t===1||t===2?1.6:1));
     const on=A.has(i)||B.has(i);
     if(sprites&&t!==5){
@@ -199,7 +199,7 @@ function paint(){
   for(let i=0;i<N.length;i++){
     const n=N[i],t=n[2];
     const show=(t===6&&s>0.012)||(t===5&&i===start)||(t===2&&s>0.035)||(t===1&&s>0.11)||(t===3&&s>0.18);
-    if(!show||!vis(i))continue;
+    if(!show||!vis(i)||hid(i))continue;
     const X=n[0]*s+ox,Y=n[1]*s+oy+Math.max(R[t],1.6/s)*s+4;
     const big=t===5||t===6;
     ctx.font=(big?'600 13px Cinzel,serif':t===2?'600 12px Inter,sans-serif':'11px Inter,sans-serif');
@@ -211,7 +211,7 @@ function paint(){
 function chRing(i,r){const c=CH[i];if(!showCh||!c||OVON.has(i)&&false)return;ctx.beginPath();ctx.arc(N[i][0],N[i][1],r+Math.max(12,3.5/s),0,7);ctx.lineWidth=Math.max(7,2.2/s);ctx.strokeStyle=c===1?'#5fd068':'#c58cff';ctx.stroke()}
 function pick(mx,my){
   const wx=(mx-ox)/s,wy=(my-oy)/s;let best=-1,bd=1e18;
-  for(let i=0;i<N.length;i++){const n=N[i];const dx=n[0]-wx,dy=n[1]-wy,d=dx*dx+dy*dy;
+  for(let i=0;i<N.length;i++){if(hid(i))continue;const n=N[i];const dx=n[0]-wx,dy=n[1]-wy,d=dx*dx+dy*dy;
     const r=Math.max(R[n[2]],6/s)+4/s;if(d<r*r&&d<bd){bd=d;best=i}}
   return best;
 }
@@ -219,19 +219,24 @@ function tipShow(i,mx,my){
   if(i<0){tip.style.display='none';return}
   const n=N[i],kind=['Passive','Notable','Keystone','Jewel socket','Mastery','Class start','Ascendancy','Attribute'][n[2]];
   const asc=n[5]?(ASC.find(a=>a[0]===n[5])||[,n[5]])[1]:'';
-  tip.innerHTML='<h3>'+esc(n[3])+'</h3><div class="k">'+esc(kind+(asc?' · '+asc:'')+(OVON.has(i)?' · '+CLASSES[$('cls').value]+' version (base: '+BASE[i][0]+')':''))+'</div>'+(statsOf(i).length?statsOf(i).map(x=>'<p>'+esc(x)+'</p>').join(''):'<p style="color:#9b927e">No stats</p>')+(CH[i]===1?'<p style="color:#5fd068;margin-top:6px">New in 1.0</p>':CH[i]?'<p style="color:#c58cff;margin-top:6px">Changed since 0.5.5. Was: '+esc(CH[i][0])+(CH[i][1].length?' ('+esc(CH[i][1].join('; '))+')':'')+'</p>':'');
+  tip.innerHTML='<h3>'+esc(n[3])+'</h3><div class="k">'+esc(kind+(asc?' · '+asc:'')+(OVON.has(i)?' · '+CLASSES[$('cls').value]+' version (base: '+BASE[i][0]+')':''))+'</div>'+(statsOf(i).length?statsOf(i).map(x=>'<p>'+esc(x)+'</p>').join(''):'<p style="color:#9b927e">No stats</p>')+(n[12]&&n[12].length?'<div style="margin-top:6px;color:#9b927e;font-size:12px">'+(has(i)?'Choice (shift-click or Pick mode to change):':'Choose one when allocated:')+'</div>'+n[12].map((v,j)=>{const on=has(i)&&(CHO.get(i)||0)===j;return '<p style="color:'+(on?'#e0b354':'#8f8a7c')+'">'+(on?'&#9656; ':'')+esc(vlabel(i,j))+(v[0]!==vlabel(i,j)||!v[1].length?'':': '+esc(v[1].slice(0,2).join('; ')))+'</p>'}).join(''):'')+(CH[i]===1?'<p style="color:#5fd068;margin-top:6px">New in 1.0</p>':CH[i]?'<p style="color:#c58cff;margin-top:6px">Changed since 0.5.5. Was: '+esc(CH[i][0])+(CH[i][1].length?' ('+esc(CH[i][1].join('; '))+')':'')+'</p>':'');
   tip.style.display='block';
   const tw=tip.offsetWidth,th=tip.offsetHeight;
   tip.style.left=Math.min(mx+16,W-tw-8)+'px';tip.style.top=(my+16+th>H?my-th-12:my+16)+'px';
 }
 
-function statsOf(i){const n=N[i];if(n[2]===7&&ATTR.has(i))return n[4].map(x=>x.replace('any Attribute',ATTR.get(i)));return n[4]}
-function snap(){hist.push({A:[...A],B:[...B],T:[...ATTR],c:$('cls').value,a:ascId});if(hist.length>200)hist.shift()}
-function undo(){const h=hist.pop();if(!h)return;if($('cls').value!==h.c){$('cls').value=h.c;setClass(h.c,true)}setAsc(h.a,true);A=new Set(h.A);B=new Set(h.B);ATTR=new Map(h.T);update()}
+const has=i=>A.has(i)||B.has(i);
+function hid(i){const u=N[i][11];if(Array.isArray(u))return !has(u[0])||(CHO.get(u[0])||0)!==u[1];return u!==undefined&&u>=0&&!has(u)}
+const vlabel=(i,j)=>{const v=N[i][12][j];return v[0]===N[i][3]&&v[1].length?v[1][0]:v[0]};
+function statsOf(i){const n=N[i];if(n[2]===7&&ATTR.has(i))return n[4].map(x=>x.replace('any Attribute',ATTR.get(i)));if(n[12]&&n[12].length&&has(i)){const v=n[12][CHO.get(i)||0];return n[4].concat(v[1])}return n[4]}
+function snap(){hist.push({A:[...A],B:[...B],T:[...ATTR],V:[...CHO],c:$('cls').value,a:ascId});if(hist.length>200)hist.shift()}
+function undo(){const h=hist.pop();if(!h)return;if($('cls').value!==h.c){$('cls').value=h.c;setClass(h.c,true)}setAsc(h.a,true);A=new Set(h.A);B=new Set(h.B);ATTR=new Map(h.T);CHO=new Map(h.V||[]);update()}
 const CYC=['Strength','Dexterity','Intelligence'];
+function cycleChoice(i){snap();CHO.set(i,((CHO.get(i)||0)+1)%N[i][12].length);B=prune(B,ascStart,passAsc);A=prune(A,start,passMain);cleanSide();update()}
+function cleanSide(){for(const k of [...ATTR.keys()])if(!A.has(k))ATTR.delete(k);for(const k of [...CHO.keys()])if(!has(k))CHO.delete(k)}
 function cycleAttr(i){snap();const c=ATTR.get(i);ATTR.set(i,CYC[(CYC.indexOf(c)+1)%3]);update()}
-function passMain(i){const n=N[i];return !n[5]&&n[2]!==4&&(n[2]!==5||i===start)}
-function passAsc(i){return N[i][5]===ascId}
+function passMain(i){const n=N[i];return !hid(i)&&!n[5]&&n[2]!==4&&(n[2]!==5||i===start)}
+function passAsc(i){return N[i][5]===ascId&&!hid(i)}
 function path(set,pass,to){
   const prev=new Map();const qd=[...set];for(const x of qd)prev.set(x,-1);
   for(let h=0;h<qd.length;h++){const u=qd[h];if(u===to)break;
@@ -246,15 +251,16 @@ function prune(set,root,pass){
 function click(i,shift){
   if(i<0)return;const n=N[i];
   if((shift||attrMode)&&n[2]===7&&A.has(i)){cycleAttr(i);return}
+  if((shift||attrMode)&&n[12]&&n[12].length>1&&has(i)){cycleChoice(i);return}
   if(attrMode)return;
   snap();
   if(n[5]){
     if(n[5]!==ascId)return;
-    if(B.has(i)){if(i===ascStart){hist.pop();return}B.delete(i);B=prune(B,ascStart,passAsc)}
+    if(B.has(i)){if(i===ascStart){hist.pop();return}B.delete(i);B=prune(B,ascStart,passAsc);A=prune(A,start,passMain);B=prune(B,ascStart,passAsc);cleanSide()}
     else{const p=path(B,passAsc,i);if(p)p.forEach(x=>B.add(x))}
   }else{
     if(!passMain(i)){hist.pop();return}
-    if(A.has(i)){if(i===start){hist.pop();return}A.delete(i);A=prune(A,start,passMain);for(const k of [...ATTR.keys()])if(!A.has(k))ATTR.delete(k)}
+    if(A.has(i)){if(i===start){hist.pop();return}A.delete(i);A=prune(A,start,passMain);A=prune(A,start,passMain);B=ascStart>=0?prune(B,ascStart,passAsc):B;cleanSide()}
     else{const p=path(A,passMain,i);if(p)p.forEach(x=>{A.add(x);if(N[x][2]===7&&!ATTR.has(x))ATTR.set(x,lastAttr)})}
   }
   update();
@@ -299,12 +305,13 @@ function setAsc(id,keep){
 }
 
 let lastAttr='Dexterity';
-function ser(){return {v:2,c:CLASSES[$('cls').value],a:ascId,A:[...A].map(i=>N[i][8]),B:[...B].map(i=>N[i][8]),T:[...ATTR].map(([i,v])=>[N[i][8],v[0]])}}
+function ser(){return {v:2,c:CLASSES[$('cls').value],a:ascId,A:[...A].map(i=>N[i][8]),B:[...B].map(i=>N[i][8]),T:[...ATTR].map(([i,v])=>[N[i][8],v[0]]),V:[...CHO].map(([i,v])=>[N[i][8],v])}}
 function load(o){
   const ci=CLASSES.indexOf(o.c);if(ci<0||!ASC.some(a=>a[0]===o.a))throw 0;
   snap();$('cls').value=ci;setClass(ci,true);setAsc(o.a,true);
   const m=x=>ID.get(x);A=new Set(o.A.map(m).filter(x=>x!==undefined));B=new Set(o.B.map(m).filter(x=>x!==undefined));
-  A.add(start);if(ascStart>=0)B.add(ascStart);A=prune(A,start,passMain);B=ascStart>=0?prune(B,ascStart,passAsc):B;
+  CHO=new Map();for(const [id,v] of o.V||[]){const i=m(id);if(i!==undefined)CHO.set(i,v)}
+  A.add(start);if(ascStart>=0)B.add(ascStart);B=ascStart>=0?prune(B,ascStart,passAsc):B;A=prune(A,start,passMain);B=ascStart>=0?prune(B,ascStart,passAsc):B;
   const full={S:'Strength',D:'Dexterity',I:'Intelligence'};ATTR=new Map();for(const [id,v] of o.T||[]){const i=m(id);if(i!==undefined&&A.has(i))ATTR.set(i,full[v])}
   update();
 }
@@ -325,16 +332,16 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&
 $('mode').addEventListener('click',()=>{attrMode=!attrMode;$('mode').setAttribute('aria-pressed',attrMode);$('mode').style.borderColor=attrMode?'#e0b354':'';$('mode').style.color=attrMode?'#e0b354':''});
 function search(){
   const q=$('q').value.trim().toLowerCase();hits=new Set();hitList=[];hitI=0;
-  if(q.length>=2)N.forEach((n,i)=>{if(n[3].toLowerCase().includes(q)||n[4].some(x=>x.toLowerCase().includes(q))){hits.add(i);hitList.push(i)}});
+  if(q.length>=2)N.forEach((n,i)=>{if(!hid(i)&&(n[3].toLowerCase().includes(q)||n[4].some(x=>x.toLowerCase().includes(q)))){hits.add(i);hitList.push(i)}});
   $('hits').textContent=q.length>=2?hitList.length+' found'+(hitList.length?', Enter to jump':''):'';draw();
 }
 $('q').addEventListener('input',search);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&hitList.length){center(hitList[hitI%hitList.length],Math.max(s,0.2));hitI++}});
-$('cls').addEventListener('change',e=>{snap();ATTR=new Map();setClass(e.target.value)});
-$('asc').addEventListener('change',e=>{snap();setAsc(e.target.value)});
+$('cls').addEventListener('change',e=>{snap();ATTR=new Map();CHO=new Map();setClass(e.target.value)});
+$('asc').addEventListener('change',e=>{snap();setAsc(e.target.value);A=prune(A,start,passMain);cleanSide();update()});
 $('home').addEventListener('click',fit);
 $('goasc').addEventListener('click',()=>{if(ascStart>=0)center(ascStart,0.22)});
-$('reset').addEventListener('click',()=>{snap();ATTR=new Map();A=new Set([start]);B=ascStart>=0?new Set([ascStart]):new Set();update()});
+$('reset').addEventListener('click',()=>{snap();ATTR=new Map();CHO=new Map();A=new Set([start]);B=ascStart>=0?new Set([ascStart]):new Set();update()});
 $('tog').addEventListener('click',()=>{$('side').classList.toggle('hide');size()});
 if(matchMedia('(max-width:900px)').matches)$('side').classList.add('hide');
 $('copy').addEventListener('click',async()=>{
