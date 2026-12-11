@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-11
+
+### Added
+- Keyword definitions in tooltips, for example what Blind, Presence, Impale or Hazard mean. They come from the RePoE export of the game files.
+- Keywords new in 1.0, such as Stealth, Darkness or Stolen Sight, are listed as not in the game data yet until RePoE exports the 1.0 files. Rebuilding then fills them in.
+
 ## [0.7.0] - 2026-12-11
 
 ### Added
@@ -57,4 +63,4 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Added
 - First release: pan and zoom the full 1.0 tree, hover for stats, click to allocate the shortest path from your class start, search by name or stat, tree and ascendancy point counts, and stat totals.
 
-[0.7.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md
+[0.8.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md

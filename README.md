@@ -7,7 +7,7 @@ Live version: https://burn1n9m4n.github.io/poe2-tree-viewer/
 ## Features
 
 - Pan and zoom the full tree, with the official node icons and frames
-- Hover any node to see its stats
+- Hover any node to see its stats, with definitions for the keywords in its text
 - Click a node to allocate the shortest path to it from your class start. Click an allocated node to remove it, along with anything left disconnected
 - Separate point counts for the tree and the ascendancy
 - Class-specific node overrides. For example, Witch gets Spell and Minion Damage nodes and Shadow gets Weak Points, and the right versions show automatically for the class you pick
@@ -42,7 +42,11 @@ git clone https://github.com/grindinggear/poe2-skilltree-export export
 git -C export fetch --depth 1 origin tag 0.5.5
 git -C export show 0.5.5:data.json > old_data.json
 
-python scripts/build_tree.py export --old old_data.json --out docs
+# keyword definitions, from the RePoE export of the game files
+git clone --depth 1 --filter=blob:none --no-checkout https://github.com/repoe-fork/poe2 repoe
+git -C repoe show HEAD:data/keywords.json > keywords.json
+
+python scripts/build_tree.py export --old old_data.json --keywords keywords.json --out docs
 ```
 
 Then serve the folder locally. The page fetches `tree.json`, so opening the file directly won't work.
@@ -55,7 +59,7 @@ GitHub Pages serves the `docs` folder from the `main` branch.
 
 ## Known limits
 
-- Keyword tooltips such as Stolen Sight or Darkness aren't in the export, so the page can't show what they do.
+- Keyword definitions come from RePoE's export of the game files, which can lag a patch. Keywords new in 1.0 show as not in the game data yet until RePoE updates and the site is rebuilt.
 - No Path of Building export.
 - The frame sprite coordinates are written into `index.html`. If GGG changes `assets/frame.json`, they need to be regenerated.
 

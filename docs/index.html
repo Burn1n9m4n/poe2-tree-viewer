@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PoE2 1.0 passive tree</title>
-<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute and variant choices, hidden nodes that unlock when you take the node that reveals them (search still finds them, marked as locked), undo, saved builds, share links, in-game Build Planner (.build) export, pathing cost on hover and a jewel radius overlay. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
+<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute and variant choices, hidden nodes that unlock when you take the node that reveals them (search still finds them, marked as locked), undo, saved builds, share links, in-game Build Planner (.build) export, pathing cost on hover, a jewel radius overlay and keyword definitions in tooltips. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -54,10 +54,11 @@ h1{font:600 20px/1.1 Cinzel,serif;margin:0 6px 0 0;color:var(--gold);white-space
 main{flex:1;display:flex;position:relative;min-height:0}
 #wrap{flex:1;position:relative;min-height:0}
 #c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-#tip{position:absolute;pointer-events:none;max-width:340px;background:rgba(18,16,13,.96);border:1px solid #4a4132;border-radius:8px;padding:10px 12px;font-size:13px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#tip{position:absolute;z-index:6;pointer-events:none;max-width:380px;background:rgba(18,16,13,.96);border:1px solid #4a4132;border-radius:8px;padding:10px 12px;font-size:13px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #tip h3{margin:0 0 4px;font:600 15px/1.2 Cinzel,serif;color:var(--gold)}
 #tip .k{font-size:12px;color:var(--dim);margin-bottom:6px}
 #tip p{margin:2px 0;color:#b9c6e8}
+#tip .kws{margin-top:7px;padding-top:6px;border-top:1px solid #3a342a}#tip .kw{font-size:12px;line-height:1.35;color:#a59f8f;margin:3px 0}#tip .kw b{color:#d8cfb8;font-weight:600;margin-right:4px}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:15px}
 #legend{position:absolute;right:10px;top:10px;display:flex;gap:14px;font-size:13px;background:rgba(12,11,10,.85);padding:6px 10px;border-radius:8px}#legend i{display:inline-block;width:12px;height:12px;border:3px solid;border-radius:50%;margin-right:6px;vertical-align:-2px}#legend b{color:var(--dim);font-weight:500}
 #credit{position:absolute;right:10px;bottom:10px;font-size:12px;color:var(--dim);background:rgba(12,11,10,.8);padding:4px 10px;border-radius:8px}
@@ -102,10 +103,10 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <ul id="st"><li class="empty">Allocate nodes to see totals.</li></ul>
     <div class="row"><button id="copy">Copy summary</button><span id="cmsg" class="empty"></span></div>
     <h2>Source</h2>
-    <p class="empty">Official export from GGG, <a style="color:var(--gold)" href="https://github.com/grindinggear/poe2-skilltree-export">grindinggear/poe2-skilltree-export</a>, as of Dec 10 2026.</p>
+    <p class="empty">Official export from GGG, <a style="color:var(--gold)" href="https://github.com/grindinggear/poe2-skilltree-export">grindinggear/poe2-skilltree-export</a>, as of Dec 10 2026. Keyword definitions from the <a style="color:var(--gold)" href="https://github.com/repoe-fork/poe2">RePoE</a> export of the game files (0.5.5 data for now).</p>
     <h2>Credits</h2>
     <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
-    <p class="empty">Version 0.7.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
+    <p class="empty">Version 0.8.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
     <h2>Disclaimer</h2>
     <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
   </aside>
@@ -115,7 +116,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
 {
 const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d'),tip=$('tip');
-let CH={},showCh=false,N=[],E=[],ADJ=[],ASC=[],CLASSES=[],OV={},BASE=[],OVON=new Set();
+let KW={},CH={},showCh=false,N=[],E=[],ADJ=[],ASC=[],CLASSES=[],OV={},BASE=[],OVON=new Set();
 let s=0.03,ox=0,oy=0,W=0,H=0,dpr=1;
 let JR=0,HP=new Set(),CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
 const AC={Strength:'#c0533f',Dexterity:'#4f9a4a',Intelligence:'#4a73c0'};
@@ -237,11 +238,17 @@ function pick(mx,my){
   return best;
 }
 function pathTo(i){if(i<0||has(i)||hid(i))return null;const n=N[i];if(n[5])return n[5]===ascId&&passAsc(i)?path(B,passAsc,i):null;return passMain(i)?path(A,passMain,i):null}
+const spaced=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2');
+function kwHTML(i){const ks=(N[i][14]||[]).filter(k=>!/^\d/.test(k));if(!ks.length)return '';
+  const seen=new Set(),rows=[];for(const k of ks){const d=KW[k],term=d?d[0]:spaced(k);if(seen.has(term))continue;seen.add(term);
+    let def=d?d[1]:'Not in the game data yet (new in 1.0).';if(def.length>200)def=def.slice(0,197).replace(/\s+\S*$/,'')+'...';
+    rows.push('<p class="kw"><b>'+esc(term)+'</b> '+esc(def)+'</p>');if(rows.length>=5)break}
+  return '<div class="kws">'+rows.join('')+'</div>'}
 function tipShow(i,mx,my){
   if(i<0){tip.style.display='none';return}
   const n=N[i],kind=['Passive','Notable','Keystone','Jewel socket','Mastery','Class start','Ascendancy','Attribute'][n[2]];
   const asc=n[5]?(ASC.find(a=>a[0]===n[5])||[,n[5]])[1]:'';
-  tip.innerHTML='<h3>'+esc(n[3])+'</h3><div class="k">'+esc(kind+(asc?' · '+asc:'')+(OVON.has(i)?' · '+CLASSES[$('cls').value]+' version (base: '+BASE[i][0]+')':''))+'</div>'+(statsOf(i).length?statsOf(i).map(x=>'<p>'+esc(x)+'</p>').join(''):'<p style="color:#9b927e">No stats</p>')+(HP.size&&i===hover?'<p style="color:#fb923c;margin-top:6px">Points to reach: '+HP.size+'</p>':'')+(hid(i)?'<p style="color:#4fd1c5;margin-top:6px">Locked: '+esc(lockedBy(i))+'</p>':'')+(n[12]&&n[12].length?'<div style="margin-top:6px;color:#9b927e;font-size:12px">'+(has(i)?'Choice (shift-click or Pick mode to change):':'Choose one when allocated:')+'</div>'+n[12].map((v,j)=>{const on=has(i)&&(CHO.get(i)||0)===j;return '<p style="color:'+(on?'#e0b354':'#8f8a7c')+'">'+(on?'&#9656; ':'')+esc(vlabel(i,j))+(v[0]!==vlabel(i,j)||!v[1].length?'':': '+esc(v[1].slice(0,2).join('; ')))+'</p>'}).join(''):'')+(CH[i]===1?'<p style="color:#5fd068;margin-top:6px">New in 1.0</p>':CH[i]?'<p style="color:#c58cff;margin-top:6px">Changed since 0.5.5. Was: '+esc(CH[i][0])+(CH[i][1].length?' ('+esc(CH[i][1].join('; '))+')':'')+'</p>':'');
+  tip.innerHTML='<h3>'+esc(n[3])+'</h3><div class="k">'+esc(kind+(asc?' · '+asc:'')+(OVON.has(i)?' · '+CLASSES[$('cls').value]+' version (base: '+BASE[i][0]+')':''))+'</div>'+(statsOf(i).length?statsOf(i).map(x=>'<p>'+esc(x)+'</p>').join(''):'<p style="color:#9b927e">No stats</p>')+kwHTML(i)+(HP.size&&i===hover?'<p style="color:#fb923c;margin-top:6px">Points to reach: '+HP.size+'</p>':'')+(hid(i)?'<p style="color:#4fd1c5;margin-top:6px">Locked: '+esc(lockedBy(i))+'</p>':'')+(n[12]&&n[12].length?'<div style="margin-top:6px;color:#9b927e;font-size:12px">'+(has(i)?'Choice (shift-click or Pick mode to change):':'Choose one when allocated:')+'</div>'+n[12].map((v,j)=>{const on=has(i)&&(CHO.get(i)||0)===j;return '<p style="color:'+(on?'#e0b354':'#8f8a7c')+'">'+(on?'&#9656; ':'')+esc(vlabel(i,j))+(v[0]!==vlabel(i,j)||!v[1].length?'':': '+esc(v[1].slice(0,2).join('; ')))+'</p>'}).join(''):'')+(CH[i]===1?'<p style="color:#5fd068;margin-top:6px">New in 1.0</p>':CH[i]?'<p style="color:#c58cff;margin-top:6px">Changed since 0.5.5. Was: '+esc(CH[i][0])+(CH[i][1].length?' ('+esc(CH[i][1].join('; '))+')':'')+'</p>':'');
   tip.style.display='block';
   const tw=tip.offsetWidth,th=tip.offsetHeight;
   tip.style.left=Math.min(mx+16,W-tw-8)+'px';tip.style.top=(my+16+th>H?my-th-12:my+16)+'px';
@@ -311,8 +318,8 @@ function update(){
 }
 
 function applyOv(){
-  for(const i of OVON){N[i][3]=BASE[i][0];N[i][4]=BASE[i][1];N[i][9]=BASE[i][2]}OVON=new Set();
-  for(const key of [CLASSES[$('cls').value],ascId])for(const [k,v] of Object.entries(OV[key]||{})){const i=+k;N[i][3]=v[0];N[i][4]=v[1];if(v[2]>=0)N[i][9]=v[2];OVON.add(i)}
+  for(const i of OVON){N[i][3]=BASE[i][0];N[i][4]=BASE[i][1];N[i][9]=BASE[i][2];N[i][14]=BASE[i][3]}OVON=new Set();
+  for(const key of [CLASSES[$('cls').value],ascId])for(const [k,v] of Object.entries(OV[key]||{})){const i=+k;N[i][3]=v[0];N[i][4]=v[1];if(v[2]>=0)N[i][9]=v[2];if(v[3])N[i][14]=v[3];OVON.add(i)}
   if($('q').value)search();
 }
 function setClass(ci,keep){
@@ -414,7 +421,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*0.001
     const res=await fetch('tree.json');const rd=res.body.getReader();const parts=[];let got=0;
     for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('load').textContent='Loading tree data… '+Math.round(got/1024)+' KB'}
     const D=JSON.parse(await new Blob(parts).text());
-    CH=D.ch||{};N=D.nodes;E=D.edges;ICONS=D.icons;OV=D.ov||{};BASE=N.map(n=>[n[3],n[4],n[9]]);ASC=D.asc;CLASSES=D.classes;ADJ=N.map(()=>[]);
+    KW=D.kw||{};CH=D.ch||{};N=D.nodes;E=D.edges;ICONS=D.icons;OV=D.ov||{};BASE=N.map(n=>[n[3],n[4],n[9],n[14]]);ASC=D.asc;CLASSES=D.classes;ADJ=N.map(()=>[]);
     for(const [a,b] of E){ADJ[a].push(b);ADJ[b].push(a)}
     N.forEach((n,i)=>ID.set(n[8],i));
     const cl=CLASSES.map((c,i)=>[c,i]).filter(([c])=>ASC.some(a=>a[2]===c));

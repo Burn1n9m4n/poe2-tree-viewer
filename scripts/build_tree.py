@@ -1,7 +1,7 @@
 """Build docs/tree.json from GGG's poe2-skilltree-export.
 
 Usage:
-  python scripts/build_tree.py EXPORT_DIR [--old OLD_DATA_JSON] [--out docs]
+  python scripts/build_tree.py EXPORT_DIR [--old OLD_DATA_JSON] [--out docs] [--keywords KEYWORDS_JSON]
 
 EXPORT_DIR is a clone of https://github.com/grindinggear/poe2-skilltree-export
 --old is a data.json from an earlier tag, used to flag new and changed nodes.
@@ -11,7 +11,9 @@ ap=argparse.ArgumentParser()
 ap.add_argument('export')
 ap.add_argument('--old')
 ap.add_argument('--out',default='docs')
+ap.add_argument('--keywords',help='keywords.json from the RePoE poe2 export, for keyword tooltips')
 args=ap.parse_args()
+KWPATH=args.keywords
 src=os.path.join(args.export,'data.json'); out=os.path.join(args.out,'tree.json')
 diff_path=None
 if args.old:
@@ -45,6 +47,19 @@ def icon(v):
     return -1
 ids=[k for k,v in N.items() if 'x' in v]
 idx={k:i for i,k in enumerate(ids)}
+KWRE=re.compile(r'\[([A-Za-z][A-Za-z0-9]*)(?:\|[^\]]*)?\]')
+KWUSED=set()
+def kwlist(v):
+    raw=list(v.get('stats',[]))
+    for ve in v.get('variantEffects',[]) or []:
+        ov=d['skillOverrides'].get(str(ve.get('effect')),{})
+        raw+=ve.get('stats') or ov.get('stats') or []
+    ks=[]
+    for s in raw:
+        for m in KWRE.finditer(s):
+            if m.group(1) not in ks: ks.append(m.group(1))
+    KWUSED.update(ks)
+    return ks
 VAR={}
 for k in ids:
     for j,ve in enumerate(N[k].get('variantEffects',[]) or []):
@@ -81,7 +96,7 @@ for k in ids:
         si=v['classStartIndex']; name=' / '.join(cls_names[i] for i in si if i in cls_names)
     asc=v.get('ascendancyId','')
     if t==6 and asc in asc_names: name=asc_names[asc][0]
-    nodes.append([round(v['x']),round(v['y']),t,name,stats,asc,1 if v.get('hideConnection') else 0, v.get('classStartIndex') or [], int(k), icon(v), (1 if v.get('isBlighted') else 0)|(2 if (v.get('isMultipleChoiceVariant') or v.get('isMultipleChoice')) else 0), ucon(v), variants, v.get('id','')])
+    nodes.append([round(v['x']),round(v['y']),t,name,stats,asc,1 if v.get('hideConnection') else 0, v.get('classStartIndex') or [], int(k), icon(v), (1 if v.get('isBlighted') else 0)|(2 if (v.get('isMultipleChoiceVariant') or v.get('isMultipleChoice')) else 0), ucon(v), variants, v.get('id',''), kwlist(v)])
 edges=[];seen=set()
 for k in ids:
     v=N[k]
@@ -114,7 +129,7 @@ def ovr(pairs):
         if not o or k not in idx: continue
         base=N[k]
         oo=dict(o); oo['isNotable']=base.get('isNotable'); oo['isKeystone']=base.get('isKeystone')
-        out[idx[k]]=[o.get('name',''),[clean(s) for s in o.get('stats',[])],icon(oo)]
+        out[idx[k]]=[o.get('name',''),[clean(s) for s in o.get('stats',[])],icon(oo),kwlist(o)]
     return out
 OV={}
 for c in d['classes']:
@@ -128,7 +143,13 @@ if diff_path:
         if x[0] in idx: CH[idx[x[0]]]=1
     for x in df['changed']:
         if x[0] in idx: CH[idx[x[0]]]=[x[1],x[2]]
-data={'ch':CH,'ov':OV,'icons':ICONS,'nodes':nodes,'edges':edges,'asc':ascl,'classes':[c['name'] for c in d['classes']]}
+KWD={}
+if KWPATH:
+    KW=json.load(open(KWPATH))
+    for k in sorted(KWUSED):
+        e=KW.get(k) or {}
+        if e.get('definition'): KWD[k]=[e.get('term') or k,re.sub(r'\s*\r?\n\s*',' ',clean(e['definition'])).strip()]
+data={'kw':KWD,'ch':CH,'ov':OV,'icons':ICONS,'nodes':nodes,'edges':edges,'asc':ascl,'classes':[c['name'] for c in d['classes']]}
 json.dump(data,open(out,'w'),separators=(',',':'))
 print(len(nodes),len(edges))
 
