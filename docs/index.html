@@ -140,7 +140,7 @@ function paint(){
     ctx.beginPath();
     for(const e of E){
       const a=e[0],b=e[1];
-      if(N[a][6]||N[b][6])continue;
+      if(N[a][6]||N[b][6]||N[a][2]===4||N[b][2]===4)continue;
       const on=(A.has(a)&&A.has(b))||(B.has(a)&&B.has(b));
       if((pass===1)!==on)continue;
       if(!vis(a)&&!vis(b))continue;
