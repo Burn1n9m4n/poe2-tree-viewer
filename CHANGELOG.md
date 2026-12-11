@@ -2,6 +2,18 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.14.0] - 2026-12-11
+
+### Added
+- Skill gems and supports per stage. Add a skill from the side panel, give it supports, and tag it Any set, Set 1 or Set 2. New stages start with a copy of the current stage's gems.
+- Gemcutting priority: ordered lists for skills and supports, with up, down and remove buttons, and a "Fill from gems" button that adds every gem the build uses.
+- Import .build: load a Build Planner file, several of them, or a .zip of them (such as a Mobalytics export). Each file becomes a stage. A single file with level ranges is split into stages at those levels.
+- Gems carry through share links, build codes, saved builds and the .build export (as `skills` with `support_skills` and level ranges; the weapon set goes in `additional_text`, and the gemcutting priority in the description).
+- `scripts/build_gems.py` builds `docs/gems.json` from RePoE's gem data, plus 1.0 gems seen in exported Build Planner files.
+
+### Known limits
+- RePoE's gem data is still 0.5.5, so the picker lacks most new 1.0 gems. Gems in an imported file show even if they are not in the list.
+
 ## [0.13.1] - 2026-12-11
 
 ### Changed

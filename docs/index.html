@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PoE2 1.0 passive tree</title>
-<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute and variant choices, hidden nodes that unlock when you take the node that reveals them (search still finds them, marked as locked), undo, saved builds, share links, in-game Build Planner (.build) export, pathing cost on hover, a jewel radius overlay, keyword definitions in tooltips, and toggles for notable names and full-colour icons, stage tabs for planning a tree act by act, and weapon set point allocation. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
+<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree with per-stage skill gems and supports, a gemcutting priority list and Build Planner import, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute and variant choices, hidden nodes that unlock when you take the node that reveals them (search still finds them, marked as locked), undo, saved builds, share links, in-game Build Planner (.build) export, pathing cost on hover, a jewel radius overlay, keyword definitions in tooltips, and toggles for notable names and full-colour icons, stage tabs for planning a tree act by act, and weapon set point allocation. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -72,6 +72,18 @@ aside li span{color:var(--dim)}
 aside .tg{display:flex;align-items:center;gap:10px;font-size:14px;padding:6px 0;cursor:pointer}aside .tg input{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--gold);flex:none}
 aside .src li{font-size:13px;color:var(--dim);line-height:1.4;padding:4px 0}aside .src li span{color:var(--ink)}
 aside .empty{color:var(--dim);font-size:13.5px}
+.gem{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:6px 0;background:#13110e}
+.gh{display:flex;align-items:center;gap:6px}.gh b{flex:1;font-weight:600;font-size:14.5px}
+.gem select,.gem input,.gp input{min-height:32px;font-size:14px;padding:0 6px}
+.gx{min-height:32px;min-width:32px;padding:0 6px;font-size:14px;line-height:1}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;background:#bbb}
+.dot.r{background:#d0533f}.dot.g{background:#58b84f}.dot.b{background:#4f80d6}
+.sups{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;border:1px solid #3a342a;border-radius:14px;padding:2px 3px 2px 8px;background:#1b1813}
+.chip button{min-height:24px;min-width:24px;padding:0;border:0;background:none;color:var(--dim)}
+.sups input{flex:1;min-width:110px}
+.gp ol{margin:4px 0;padding-left:22px}.gp li{display:flex;align-items:center;gap:5px;font-size:14px;padding:2px 0}.gp li span{flex:1}
+.gp li::marker{color:var(--dim)}.gp li{display:list-item}.gp li>div{display:flex;align-items:center;gap:5px}
 .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .hide{display:none}
 @media(max-width:900px){aside{position:absolute;right:0;top:0;bottom:0;width:min(340px,92vw);z-index:5;box-shadow:-10px 0 30px rgba(0,0,0,.6)}}
@@ -105,9 +117,17 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <div class="row"><input id="bname" placeholder="Build name" aria-label="Build name" style="flex:1"><button id="bsave">Save</button></div>
     <div class="row"><button id="bcopy">Copy build code</button><button id="bimp">Paste code</button></div>
     <div class="row"><button id="blink">Copy share link</button><button id="bshort" title="Shorten the share link with is.gd">Shorten link</button></div>
-    <div class="row"><button id="bfile" title="Build Planner file for the in-game passive tree">Download .build</button></div>
+    <div class="row"><button id="bfile" title="Build Planner file for the in-game passive tree">Download .build</button><button id="bin" title="Load a Build Planner file (.build or a .zip of them)">Import .build</button><input id="binf" type="file" accept=".build,.json,.zip" multiple hidden></div>
     <div id="impbox" class="hide"><textarea id="code" rows="3" style="width:100%;margin-top:8px;font:13px monospace;color:var(--ink);background:#1f1c17;border:1px solid #3a342a;border-radius:8px;padding:8px" aria-label="Build code"></textarea><div class="row" style="margin-top:6px"><button id="bload">Load code</button></div></div>
     <p id="bmsg" class="empty" style="margin:6px 0 0;min-height:1.2em"></p>
+    <h2>Skill gems <span id="gst" class="empty" style="font:400 13px Inter,sans-serif"></span></h2>
+    <div id="gems"></div>
+    <div class="row" style="margin-top:4px"><input id="gadd" list="dlSkill" placeholder="Add a skill gem" aria-label="Add a skill gem" style="flex:1"></div>
+    <p class="empty" style="margin:4px 0 0">Gems belong to the current stage. New stages start with a copy.</p>
+    <h2>Gemcutting priority</h2>
+    <div class="gp"><b style="font-size:14px">Skills</b><ol id="gps"></ol><b style="font-size:14px">Supports</b><ol id="gpu"></ol>
+    <div class="row" style="margin-top:4px"><input id="gpadd" list="dlAll" placeholder="Add a gem" aria-label="Add a gem to the priority list" style="flex:1"><button id="gpfill" title="Add every gem used in any stage, in order of first use">Fill from gems</button></div></div>
+    <datalist id="dlSkill"></datalist><datalist id="dlSup"></datalist><datalist id="dlAll"></datalist>
     <h2>Display</h2>
     <label class="tg"><input type="checkbox" id="optNames" checked> Show notable and keystone names</label>
     <label class="tg"><input type="checkbox" id="optColor"> Colour all icons (not just allocated)</label>
@@ -126,6 +146,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <ul class="src">
       <li><span>Tree data and node art:</span> Grinding Gear Games' official <a style="color:var(--gold)" href="https://github.com/grindinggear/poe2-skilltree-export">poe2-skilltree-export</a> (1.0, Dec 10 2026)</li>
       <li><span>Keyword definitions:</span> the <a style="color:var(--gold)" href="https://github.com/repoe-fork/poe2">RePoE</a> export of the game files (0.5.5 data for now)</li>
+      <li><span>Gem list:</span> the same <a style="color:var(--gold)" href="https://github.com/repoe-fork/poe2">RePoE</a> export (0.5.5), plus 1.0 gems seen in exported Build Planner files</li>
       <li><span>Jewel radius sizes:</span> <a style="color:var(--gold)" href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2">Path of Building Community (PoE2)</a> data</li>
       <li><span>.build file format:</span> GGG's <a style="color:var(--gold)" href="https://www.pathofexile.com/developer/docs/game">Build Planner developer docs</a></li>
       <li><span>Feature ideas:</span> share links, route cost and the jewel radius overlay were inspired by <a style="color:var(--gold)" href="https://poe2db.tw/us/passive-skill-tree/">poe2db's passive tree</a></li>
@@ -134,7 +155,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
     </ul>
     <h2>Credits</h2>
     <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
-    <p class="empty">Version 0.13.1. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
+    <p class="empty">Version 0.14.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
     <h2>Disclaimer</h2>
     <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
   </aside>
@@ -146,7 +167,7 @@ const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d'),tip=$('tip');
 let KW={},CH={},showCh=false,N=[],E=[],ADJ=[],ASC=[],CLASSES=[],OV={},BASE=[],OVON=new Set();
 let s=0.03,ox=0,oy=0,W=0,H=0,dpr=1;
-let WS=[new Set(),new Set()],WM=0,ST=[{n:'Act 1',l:'',d:null}],cur=0,PREV=null,NAMES=true,COLOR=false,JR=0,HP=new Set(),CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
+let WS=[new Set(),new Set()],WM=0,ST=[{n:'Act 1',l:'',d:null,g:[]}],cur=0,PR={s:[],u:[]},GEMS=[],GID=new Map(),PREV=null,NAMES=true,COLOR=false,JR=0,HP=new Set(),CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
 const AC={Strength:'#c0533f',Dexterity:'#4f9a4a',Intelligence:'#4a73c0'};
 let start=-1,ascId='',ascStart=-1,A=new Set(),B=new Set(),hits=new Set(),hitList=[],hitI=0,hover=-1;
 const R=[38,57,82,57,30,95,34,38];
@@ -381,7 +402,7 @@ function setAsc(id,keep){
 let lastAttr='Dexterity';
 function stageData(){return {W1:[...WS[0]].map(i=>N[i][8]),W2:[...WS[1]].map(i=>N[i][8]),A:[...A].map(i=>N[i][8]),B:[...B].map(i=>N[i][8]),T:[...ATTR].map(([i,v])=>[N[i][8],v[0]]),V:[...CHO].map(([i,v])=>[N[i][8],v])}}
 function flush(){ST[cur].d=stageData()}
-function ser(){flush();return {v:3,c:CLASSES[$('cls').value],a:ascId,cur,S:ST.map(s=>Object.assign({n:s.n,l:s.l},s.d))}}
+function ser(){flush();return {v:3,c:CLASSES[$('cls').value],a:ascId,cur,S:ST.map(s=>Object.assign({n:s.n,l:s.l},s.d,{g:s.g||[]})),P:PR}}
 function applyStage(o){
   const m=x=>ID.get(x);A=new Set((o.A||[]).map(m).filter(x=>x!==undefined));B=new Set((o.B||[]).map(m).filter(x=>x!==undefined));
   CHO=new Map();for(const [id,v] of o.V||[]){const i=m(id);if(i!==undefined)CHO.set(i,v)}
@@ -403,6 +424,7 @@ function renderStages(){
   $('stAdd').addEventListener('click',addStage);
   el.querySelectorAll('.wmb').forEach(b=>b.addEventListener('click',()=>{WM=+b.dataset.w;renderStages();HP=new Set();update()}));
   if($('stDel'))$('stDel').addEventListener('click',delStage);
+  renderGems();
   $('stLvl').addEventListener('change',e=>{const v=Math.max(1,Math.min(100,parseInt(e.target.value)||0));ST[cur].l=v||'';e.target.value=ST[cur].l;update()});
 }
 function estLevel(k){const d=k===cur?null:ST[k].d;const pts=d?Math.max(0,(d.A||[]).length-1):Math.max(0,A.size-1);return Math.max(1,Math.min(100,pts+1))}
@@ -411,7 +433,7 @@ function stageDiff(){const el=$('stDiff');if(!el)return;if(!PREV){el.textContent
   el.innerHTML='vs '+esc(ST[cur-1].n)+': <b>+'+add+' new</b>'+(rem?', <i>'+rem+' refunded</i>':'')}
 function switchStage(k){if(k===cur)return;flush();cur=k;applyStage(ST[k].d);setPrev();renderStages();update()}
 function addStage(){snap();flush();const nm=(ST[cur].n.match(/^Act (\d+)$/)?'Act '+(+ST[cur].n.slice(4)+1):'Stage '+(ST.length+1));
-  ST.splice(cur+1,0,{n:nm,l:'',d:JSON.parse(JSON.stringify(ST[cur].d))});cur++;setPrev();renderStages();update()}
+  ST.splice(cur+1,0,{n:nm,l:'',d:JSON.parse(JSON.stringify(ST[cur].d)),g:JSON.parse(JSON.stringify(ST[cur].g||[]))});cur++;setPrev();renderStages();update()}
 function delStage(){if(ST.length<2)return;snap();ST.splice(cur,1);cur=Math.max(0,cur-1);applyStage(ST[cur].d);setPrev();renderStages();update()}
 function renameStage(k,btn){const inp=document.createElement('input');inp.className='ren';inp.value=ST[k].n;inp.maxLength=24;btn.replaceWith(inp);inp.focus();inp.select();
   const done=ok=>{if(ok&&inp.value.trim())ST[k].n=inp.value.trim();renderStages();update()};
@@ -419,8 +441,9 @@ function renameStage(k,btn){const inp=document.createElement('input');inp.classN
 function loadRaw(o){
   const ci=CLASSES.indexOf(o.c);if(ci<0||!ASC.some(a=>a[0]===o.a))throw 0;
   $('cls').value=ci;setClass(ci,true);setAsc(o.a,true);
-  if(o.v===3&&Array.isArray(o.S)&&o.S.length){ST=o.S.map((s,k)=>({n:String(s.n||('Stage '+(k+1))).slice(0,24),l:s.l||'',d:{A:s.A||[],B:s.B||[],W1:s.W1||[],W2:s.W2||[],T:s.T||[],V:s.V||[]}}));cur=Math.min(Math.max(0,o.cur|0),ST.length-1)}
-  else{ST=[{n:'Act 1',l:'',d:{A:o.A||[],B:o.B||[],T:o.T||[],V:o.V||[]}}];cur=0}
+  if(o.v===3&&Array.isArray(o.S)&&o.S.length){ST=o.S.map((s,k)=>({n:String(s.n||('Stage '+(k+1))).slice(0,24),l:s.l||'',d:{A:s.A||[],B:s.B||[],W1:s.W1||[],W2:s.W2||[],T:s.T||[],V:s.V||[]},g:cleanG(s.g)}));cur=Math.min(Math.max(0,o.cur|0),ST.length-1)}
+  else{ST=[{n:'Act 1',l:'',d:{A:o.A||[],B:o.B||[],T:o.T||[],V:o.V||[]},g:cleanG(o.g)}];cur=0}
+  PR={s:(o.P&&o.P.s||[]).filter(x=>typeof x==='string'),u:(o.P&&o.P.u||[]).filter(x=>typeof x==='string')};
   applyStage(ST[cur].d);setPrev();renderStages();update();
 }
 function load(o){snap();loadRaw(o)}
@@ -436,7 +459,7 @@ function packBuild(o){
   const str=s=>{const b=new TextEncoder().encode(s||'');u(b.length);b.forEach(x=>out.push(x))};
   const set=a=>{const s=[...new Set(a)].sort((x,y)=>x-y);u(s.length);let p=0;for(const x of s){u(x-p);p=x}};
   const skip=new Set(N.filter(n=>n[2]===5||n[2]===6).map(n=>n[8]));
-  u(5);u(CLASSES.indexOf(o.c));str(o.a);u(o.S.length);u(o.cur||0);
+  const gems=o.S.some(x=>x.g&&x.g.length)||(o.P&&(o.P.s.length||o.P.u.length));u(gems?6:5);u(CLASSES.indexOf(o.c));str(o.a);u(o.S.length);u(o.cur||0);
   let pa=new Set(),pb=new Set(),pw=[new Set(),new Set()];const Tm=new Map(),Vm=new Map();
   o.S.forEach((s,k)=>{
     str(s.n===('Act '+(k+1))?'':s.n);u(+s.l||0);
@@ -448,6 +471,12 @@ function packBuild(o){
   });
   set([...Tm].filter(e=>e[1]==='S').map(e=>e[0]));set([...Tm].filter(e=>e[1]==='I').map(e=>e[0]));
   const vs=[...Vm].sort((x,y)=>x[0]-y[0]);u(vs.length);let p=0;for(const [id,v] of vs){u(id-p);u(v);p=id}
+  if(gems){/* format 6 gem block: id table, then per stage skills (id, weapon set, supports), then priority lists */
+    const tab=[],ti=new Map(),T=id=>{if(!ti.has(id)){ti.set(id,tab.length);tab.push(id)}return ti.get(id)};
+    o.S.forEach(x=>(x.g||[]).forEach(g=>{T(g.id);g.s.forEach(T)}));o.P.s.forEach(T);o.P.u.forEach(T);
+    u(tab.length);for(const id of tab){const m=id.match(/^(Gems?)\/(SkillGem|SupportGem)?(.*)$/);if(m){u((m[1]==='Gems'?1:0)|((m[2]==='SkillGem'?0:m[2]==='SupportGem'?1:2)<<1));str(m[3])}else{u(7);str(id)}}
+    o.S.forEach(x=>{const G=x.g||[];u(G.length);for(const g of G){u(ti.get(g.id));u(g.w||0);u(g.s.length);g.s.forEach(v=>u(ti.get(v)))}});
+    u(o.P.s.length);o.P.s.forEach(v=>u(ti.get(v)));u(o.P.u.length);o.P.u.forEach(v=>u(ti.get(v)))}
   let bin='';out.forEach(x=>bin+=String.fromCharCode(x));
   return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
@@ -457,7 +486,7 @@ function unpackBuild(s){
   const u=()=>{let v=0,m=1,c;do{if(i>=by.length)throw 0;c=by[i++];v+=(c&127)*m;m*=128}while(c&128);return v};
   const str=()=>{const n=u(),r=new TextDecoder().decode(by.slice(i,i+n));i+=n;return r};
   const set=()=>{const n=u(),r=[];let p=0;for(let k=0;k<n;k++){p+=u();r.push(p)}return r};
-  const ver=u();if(ver!==4&&ver!==5)throw 0;const c=CLASSES[u()],a=str(),cnt=u(),cur=u();
+  const ver=u();if(ver<4||ver>6)throw 0;const c=CLASSES[u()],a=str(),cnt=u(),cur=u();
   const S=[];let pa=new Set(),pb=new Set(),pw=[new Set(),new Set()];
   for(let k=0;k<cnt;k++){const n=str()||('Act '+(k+1)),l=u()||'';
     const aa=set(),ar=new Set(set()),ba=set(),br=new Set(set());
@@ -465,12 +494,16 @@ function unpackBuild(s){
     const st={n,l,A:[...pa],B:[...pb]};if(ver>=5)for(let k=0;k<2;k++){const wa=set(),wr=new Set(set());pw[k]=new Set([...[...pw[k]].filter(x=>!wr.has(x)),...wa]);st['W'+(k+1)]=[...pw[k]]}
     S.push(st)}
   const Ts=new Set(set()),Ti=new Set(set());const V=[];const vn=u();let p=0;for(let k=0;k<vn;k++){p+=u();V.push([p,u()])}
+  let P={s:[],u:[]};
+  if(ver>=6){const tab=[];const tn=u();for(let k=0;k<tn;k++){const f=u(),t=str();tab.push(f===7?t:(f&1?'Gems/':'Gem/')+['SkillGem','SupportGem',''][f>>1]+t)}
+    const g=k=>tab[k];S.forEach(st=>{const n=u();st.g=[];for(let k=0;k<n;k++){const id=g(u()),w=u(),sn=u(),sp=[];for(let j=0;j<sn;j++)sp.push(g(u()));st.g.push({id,w,s:sp})}});
+    const ps=u();for(let k=0;k<ps;k++)P.s.push(g(u()));const pu=u();for(let k=0;k<pu;k++)P.u.push(g(u()))}
   const order=ids=>{const want=new Set(ids.map(x=>ID.get(x)).filter(x=>x!==undefined));const st=N.findIndex(n=>n[2]===5&&n[7].includes(CLASSES.indexOf(c)));
     const seen=new Set([st]),q=[st],res=[];for(let h=0;h<q.length;h++)for(const v of ADJ[q[h]])if(want.has(v)&&!seen.has(v)){seen.add(v);q.push(v);res.push(N[v][8])}
     for(const x of ids)if(!res.includes(x))res.push(x);return res};
   S.forEach(st=>{st.A=order(st.A);st.T=[...st.A,...(st.W1||[]),...(st.W2||[])].filter(id=>{const x=ID.get(id);return x!==undefined&&N[x][2]===7}).map(id=>[id,Ts.has(id)?'S':Ti.has(id)?'I':'D']);
     const bs=new Set(st.B),as=new Set(st.A);st.V=V.filter(([id])=>bs.has(id)||as.has(id))});
-  return {v:3,c,a,cur:Math.min(cur,cnt-1),S};
+  return {v:3,c,a,cur:Math.min(cur,cnt-1),S,P};
 }
 function readCode(s){s=s.trim().replace(/^#/,'');if(/^ey/.test(s))return dec(s);return unpackBuild(s)}
 function shareURL(){return location.href.split('#')[0]+'#'+packBuild(ser())}
@@ -488,8 +521,89 @@ function buildFile(){
       for(const id of [...s.d.A,...s.d.B])ent2(id,0);for(const id of s.d.W1||[])ent2(id,1);for(const id of s.d.W2||[])ent2(id,2)});
     ps=[...info.values()].sort((a,b)=>a.f-b.f).map(e=>{const n=N[e.i],o={id:n[13],...(e.w?{weapon_set:e.w}:{}),level_interval:[e.f===0?1:L[e.f-1]+1,e.l===ST.length-1?100:L[e.l]]};
       if(n[2]===7&&e.t)o.additional_text='Choose '+e.t;else if(n[12]&&n[12].length)o.additional_text='Choose '+vlabel(e.i,e.v||0);return o});}
-  return {name:nm,link:shareURL(),description:'Made with the PoE2 passive tree viewer by Burn1n9m4n'+(ST.length>1?'. Stages: '+ST.map(s=>s.n).join(', '):''),ascendancy:ascId,passives:ps};
+  const out={name:nm,link:shareURL(),description:'Made with the PoE2 passive tree viewer by Burn1n9m4n'+(ST.length>1?'. Stages: '+ST.map(s=>s.n).join(', '):'')+gemPriorityText(),ascendancy:ascId,passives:ps};
+  const sk=buildSkills();if(sk.length)out.skills=sk;return out;
 }
+/* ---- Skill gems ---- ids are stored without the "Metadata/Items/" prefix */
+const GPRE='Metadata/Items/';
+function cleanG(g){return Array.isArray(g)?g.filter(x=>x&&typeof x.id==='string').map(x=>({id:x.id,w:[0,1,2].includes(x.w)?x.w:0,s:(x.s||[]).filter(v=>typeof v==='string')})):[]}
+function gemInfo(id){const r=GID.get(id);if(r)return {name:r[1],kind:r[2],col:r[3],tier:r[4]};
+  const t=id.split('/').pop().replace(/^(SkillGem|SupportGem)/,''),sup=/SupportGem/.test(id);
+  const nm=t.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/ (Of|The|And) /g,m=>m.toLowerCase()).replace(/Two$/,' II').replace(/Three$/,' III');
+  return {name:nm,kind:sup?2:0,col:'w',tier:0}}
+const gname=id=>gemInfo(id).name;
+const byName=(t,kinds)=>{t=t.trim().toLowerCase();if(!t)return null;const r=GEMS.find(g=>g[1].toLowerCase()===t&&kinds.includes(g[2]));return r?r[0]:null};
+function fillLists(){const o=k=>GEMS.filter(g=>k.includes(g[2])).map(g=>'<option value="'+esc(g[1])+'">').join('');
+  $('dlSkill').innerHTML=o([0,1]);$('dlSup').innerHTML=o([2]);$('dlAll').innerHTML=o([0,1,2])}
+function gemChanged(){renderGems();update()}
+function renderGems(){const el=$('gems');if(!el)return;const G=ST[cur].g||(ST[cur].g=[]);
+  $('gst').textContent=ST.length>1?'('+ST[cur].n+')':'';
+  el.innerHTML=G.length?G.map((g,k)=>{const f=gemInfo(g.id);
+    return '<div class="gem" data-k="'+k+'"><div class="gh"><i class="dot '+f.col+'"></i><b>'+esc(f.name)+'</b>'
+    +'<select class="gw" style="color:'+(g.w?WC[g.w-1]:'var(--ink)')+'" aria-label="Weapon set for '+esc(f.name)+'">'+['Any set','Set 1','Set 2'].map((x,j)=>'<option value="'+j+'"'+(g.w===j?' selected':'')+'>'+x+'</option>').join('')+'</select>'
+    +'<button class="gx gu" title="Move up" aria-label="Move up"'+(k?'':' disabled')+'>↑</button><button class="gx gr" title="Remove '+esc(f.name)+'" aria-label="Remove '+esc(f.name)+'">×</button></div>'
+    +'<div class="sups">'+g.s.map((v,j)=>{const h=gemInfo(v);return '<span class="chip"><i class="dot '+h.col+'"></i>'+esc(h.name)+'<button data-j="'+j+'" title="Remove" aria-label="Remove '+esc(h.name)+'">×</button></span>'}).join('')
+    +'<input class="gs" list="dlSup" placeholder="+ support" aria-label="Add a support to '+esc(f.name)+'"></div></div>'}).join(''):'<p class="empty" style="margin:0">No gems in this stage yet.</p>';
+  el.querySelectorAll('.gem').forEach(d=>{const k=+d.dataset.k,g=G[k];
+    d.querySelector('.gw').addEventListener('change',e=>{snap();g.w=+e.target.value;gemChanged()});
+    d.querySelector('.gr').addEventListener('click',()=>{snap();G.splice(k,1);gemChanged()});
+    d.querySelector('.gu').addEventListener('click',()=>{if(!k)return;snap();[G[k-1],G[k]]=[G[k],G[k-1]];gemChanged()});
+    d.querySelectorAll('.chip button').forEach(b=>b.addEventListener('click',()=>{snap();g.s.splice(+b.dataset.j,1);gemChanged()}));
+    const inp=d.querySelector('.gs');inp.addEventListener('change',()=>{const id=byName(inp.value,[2]);if(!id){msg('No support gem called "'+inp.value+'"');return}
+      if(!g.s.includes(id)){snap();g.s.push(id)}gemChanged();const n=$('gems').querySelector('.gem[data-k="'+k+'"] .gs');if(n)n.focus()})});
+  renderPriority()}
+function renderPriority(){for(const [key,el] of [['s','gps'],['u','gpu']]){const L=PR[key];
+  $(el).innerHTML=L.length?L.map((id,k)=>{const f=gemInfo(id);return '<li><div><i class="dot '+f.col+'"></i><span>'+esc(f.name)+'</span><button class="gx" data-a="up" data-k="'+k+'" aria-label="Move '+esc(f.name)+' up"'+(k?'':' disabled')+'>↑</button><button class="gx" data-a="dn" data-k="'+k+'" aria-label="Move '+esc(f.name)+' down"'+(k<L.length-1?'':' disabled')+'>↓</button><button class="gx" data-a="rm" data-k="'+k+'" aria-label="Remove '+esc(f.name)+'">×</button></div></li>'}).join(''):'<li class="empty" style="list-style:none;margin-left:-22px">Empty</li>';
+  $(el).querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const k=+b.dataset.k;snap();
+    if(b.dataset.a==='up'&&k)[L[k-1],L[k]]=[L[k],L[k-1]];if(b.dataset.a==='dn'&&k<L.length-1)[L[k+1],L[k]]=[L[k],L[k+1]];if(b.dataset.a==='rm')L.splice(k,1);renderPriority();update()}))}}
+function stageLevels(){const L=[];for(let k=0;k<ST.length;k++){const d=k===cur?stageData():ST[k].d;const est=Math.max(1,(d.A||[]).length);L.push(Math.max(+ST[k].l||est,k?L[k-1]+1:1))}return L}
+function buildSkills(){flush();const L=stageLevels(),last=ST.length-1,iv=(f,l)=>[f===0?1:L[f-1]+1,l===last?100:L[l]],out=[];
+  const runs=new Map();/* a skill (with its weapon set) present in consecutive stages becomes one entry */
+  ST.forEach((st,k)=>(st.g||[]).forEach((g,pos)=>{const key=g.id+'|'+g.w;let r=runs.get(key);if(!r||r.l!==k-1){r={id:g.id,w:g.w,f:k,l:k,pos,sup:new Map()};out.push(r);runs.set(key,r)}r.l=k;
+    for(const v of g.s){const s=r.sup.get(v)||[];const z=s[s.length-1];if(z&&z[1]===k-1)z[1]=k;else s.push([k,k]);r.sup.set(v,s)}}));
+  return out.map(r=>{const o={id:GPRE+r.id};if(ST.length>1)o.level_interval=iv(r.f,r.l);if(r.w)o.additional_text='Weapon Set '+r.w;
+    const sp=[];for(const [v,rs] of r.sup)for(const [a,b] of rs){const e={id:GPRE+v};if(ST.length>1&&(a!==r.f||b!==r.l))e.level_interval=iv(a,b);sp.push(e)}
+    if(sp.length)o.support_skills=sp;return o})}
+function gemPriorityText(){const f=L=>L.map(gname).join(' > ');let t='';if(PR.s.length)t+='\nGemcutting, skills: '+f(PR.s);if(PR.u.length)t+='\nGemcutting, supports: '+f(PR.u);return t}
+$('gadd').addEventListener('change',e=>{const id=byName(e.target.value,[0,1]);if(!id){msg('No skill gem called "'+e.target.value+'"');return}
+  const G=ST[cur].g||(ST[cur].g=[]);if(!G.some(g=>g.id===id)){snap();G.push({id,w:WM,s:[]})}e.target.value='';gemChanged()});
+$('gpadd').addEventListener('change',e=>{const id=byName(e.target.value,[0,1,2]);if(!id){msg('No gem called "'+e.target.value+'"');return}
+  const L=gemInfo(id).kind===2?PR.u:PR.s;if(!L.includes(id)){snap();L.push(id)}e.target.value='';renderPriority();update()});
+$('gpfill').addEventListener('click',()=>{snap();for(const st of ST)for(const g of st.g||[]){if(!PR.s.includes(g.id))PR.s.push(g.id);for(const v of g.s)if(!PR.u.includes(v))PR.u.push(v)}renderPriority();update()});
+/* ---- Import Build Planner files ---- one file per stage, or one file whose level intervals mark the stages */
+async function unzip(buf){const by=new Uint8Array(buf),dv=new DataView(by.buffer);let p=0;const out=[];
+  while(p+30<=by.length&&dv.getUint32(p,true)===0x04034b50){const m=dv.getUint16(p+8,true),cs=dv.getUint32(p+18,true),nl=dv.getUint16(p+26,true),el=dv.getUint16(p+28,true);
+    const name=new TextDecoder().decode(by.slice(p+30,p+30+nl)),data=by.slice(p+30+nl+el,p+30+nl+el+cs);p+=30+nl+el+cs;if(!/\.(build|json)$/i.test(name))continue;
+    const txt=m===8?await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():new TextDecoder().decode(data);out.push({name,txt})}return out}
+function importBuilds(files){
+  const SID=new Map(N.map((n,i)=>[n[13],i]));
+  files=files.map(f=>({name:f.name,j:JSON.parse(f.txt)})).filter(f=>Array.isArray(f.j.passives));if(!files.length)throw 0;
+  const lv=f=>{const m=(f.j.name||f.name).match(/(\d+)\s*-\s*(\d+)/);return m?+m[2]:999};files.sort((a,b)=>lv(a)-lv(b)||a.name.localeCompare(b.name));
+  const asc=files[0].j.ascendancy,ae=ASC.find(a=>a[0]===asc);let c=ae?ae[2]:CLASSES[$('cls').value];const a=ae?asc:(ASC.find(x=>x[2]===c)||[''])[0];
+  const pe=p=>typeof p==='string'?{id:p}:p,within=(o,L)=>!o.level_interval||(o.level_interval[0]<=L&&o.level_interval[1]>=L);
+  let stages;
+  if(files.length>1)stages=files.map(f=>{const m=(f.j.name||f.name).match(/\(([^)]+)\)/),r=(f.j.name||f.name).match(/(\d+)\s*-\s*(\d+)/);return {n:(m?m[1]:r?'Level '+r[1]+'-'+r[2]:f.name.replace(/\.build$/i,'')).slice(0,24),l:r?+r[2]:'',j:f.j,L:r?+r[2]:100}});
+  else{const j=files[0].j,ends=new Set();[...j.passives.map(pe),...(j.skills||[])].forEach(o=>{if(o.level_interval){if(o.level_interval[0]>1)ends.add(o.level_interval[0]-1);if(o.level_interval[1]<100)ends.add(o.level_interval[1])}});
+    const E=[...ends].sort((x,y)=>x-y).concat(100);stages=E.map((L,k)=>({n:E.length>1?'Level '+(k?E[k-1]+1:1)+'-'+(L===100?'100':L):(j.name||'Imported').slice(0,24),l:L===100?'':L,j,L}))}
+  const tail=id=>String(id).replace(GPRE,'');
+  const S=stages.map(st=>{const d={n:st.n,l:st.l,A:[],B:[],W1:[],W2:[],T:[],V:[],g:[]};const seen=new Set();
+    for(const raw of st.j.passives){const o=pe(raw);if(!within(o,st.L))continue;const i=SID.get(o.id);if(i===undefined)continue;const w=o.weapon_set||0,key=i+':'+w;if(seen.has(key))continue;seen.add(key);
+      const sk=N[i][8];if(N[i][5])d.B.push(sk);else if(w===1)d.W1.push(sk);else if(w===2)d.W2.push(sk);else d.A.push(sk);
+      const t=(o.additional_text||'').match(/Choose\s+(.+)/i);if(t){const v=t[1].trim();if(N[i][2]===7&&/^(Str|Dex|Int)/i.test(v))d.T.push([sk,v[0].toUpperCase()]);else if(N[i][12]){const vi=N[i][12].findIndex((x,k)=>vlabel(i,k)===v);if(vi>=0)d.V.push([sk,vi])}}}
+    for(const g of st.j.skills||[]){if(!within(g,st.L)||!g.id)continue;const w=+(String(g.additional_text||'').match(/Weapon Set (\d)/i)||[0,0])[1];
+      d.g.push({id:tail(g.id),w:[1,2].includes(w)?w:0,s:(g.support_skills||[]).filter(u=>u&&u.id&&within(u,st.L)).map(u=>tail(u.id))})}
+    return d});
+  const P={s:[],u:[]};const pm=String(files[0].j.description||'').match(/Gemcutting, (skills|supports): (.+)/gi)||[];
+  for(const line of pm){const m=line.match(/Gemcutting, (skills|supports): (.+)/i);const kinds=m[1].toLowerCase()==='skills'?[0,1]:[2];for(const nm of m[2].split('>')){const id=byName(nm,kinds)||[...S.flatMap(x=>x.g.flatMap(g=>[g.id,...g.s]))].find(x=>gname(x).toLowerCase()===nm.trim().toLowerCase());if(id)P[kinds[0]===2?'u':'s'].push(id)}}
+    const fn=files[0].name.replace(/\.(build|json)$/i,''),parts=fn.split(' - ');let name=(files[0].j.name||'').replace(/^Level\s*\d+\s*-\s*\d+\s*(\([^)]*\))?\s*(-\s*)?/i,'').trim();
+  if(!name)name=(parts.length>1?parts.slice(1).join(' - '):files.length>1?'':fn).trim()||((files[0].j.author?files[0].j.author+' ':'')+'imported build');
+  return {o:{v:3,c,a,cur:0,S,P},name,author:files[0].j.author}}
+$('bin').addEventListener('click',()=>$('binf').click());
+$('binf').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+  try{let list=[];for(const f of fs){if(/\.zip$/i.test(f.name))list=list.concat(await unzip(await f.arrayBuffer()));else list.push({name:f.name,txt:await f.text()})}
+    const r=importBuilds(list);load(r.o);$('bname').value=r.name.slice(0,60);
+    msg('Imported '+list.length+' file'+(list.length>1?'s':'')+(r.author?' by '+r.author:'')+' into '+ST.length+' stage'+(ST.length>1?'s':''))}
+  catch(err){msg('That file could not be read as a Build Planner file.')}});
 function builds(){try{return JSON.parse(localStorage.getItem('poe2tree-builds')||'{}')}catch(e){return {}}}
 function listBuilds(sel){const b=builds(),k=Object.keys(b).sort();$('blist').innerHTML='<option value="">'+(k.length?'Load a saved build…':'No saved builds yet')+'</option>'+k.map(n=>'<option'+(n===sel?' selected':'')+'>'+esc(n)+'</option>').join('')}
 const msg=t=>{$('bmsg').textContent=t};
@@ -568,6 +682,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*0.001
 
 (async()=>{
   try{
+    const gp=fetch('gems.json').then(r=>r.json()).then(g=>{GEMS=g;GID=new Map(g.map(r=>[r[0],r]));fillLists()}).catch(()=>{});
     const res=await fetch('tree.json');const rd=res.body.getReader();const parts=[];let got=0;
     for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('load').textContent='Loading tree data… '+Math.round(got/1024)+' KB'}
     const D=JSON.parse(await new Blob(parts).text());
@@ -579,7 +694,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*0.001
     $('load').remove();size();fit();
     const vals=Object.values(CH);$('cn').textContent=vals.filter(v=>v===1).length;$('cc').textContent=vals.filter(v=>v!==1).length;
     try{if(localStorage.getItem('poe2tree-ch'))$('chg').click()}catch(e){}
-    listBuilds();renderStages();
+    await gp;listBuilds();renderStages();
     let ok=false;
     if(location.hash.length>8)try{load(readCode(location.hash));ok=true;msg('Loaded the tree from the link')}catch(e){}
     try{const o=JSON.parse(localStorage.getItem('poe2tree-opt')||'null');if(o){NAMES=o.n!==false;COLOR=!!o.c;$('optNames').checked=NAMES;$('optColor').checked=COLOR}}catch(e){}

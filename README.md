@@ -21,6 +21,8 @@ Live version: https://burn1n9m4n.github.io/poe2-tree-viewer/
 - Route preview and point cost when you hover a node, and a jewel radius overlay
 - Display toggles for notable names and full-colour icons
 - Weapon set passive points (Set 1 and Set 2), per stage, included in share links and the `.build` export
+- Skill gems and supports per stage, tagged to a weapon set, plus a gemcutting priority list for skills and supports
+- Import Build Planner `.build` files, several at once or as a `.zip` (one stage per file)
 - Stage tabs for planning a tree act by act, with what changed since the previous stage highlighted. Stages carry through share links and the `.build` export (as per-passive level ranges)
 - An optional highlight of every node that is new or changed since 0.5.5, with the old text in the tooltip
 
@@ -36,6 +38,7 @@ poe2-skilltree-export (GGG)          scripts/build_tree.py           docs/
 ```
 
 - `scripts/build_tree.py` reads `data.json`, cleans the stat markup, resolves each node's icon in the sprite atlas, works out which connections are drawn as arcs, collects the per-class and per-ascendancy node overrides, and writes `docs/tree.json`. It also copies the sprite sheets into `docs/`.
+- `scripts/build_gems.py` builds `docs/gems.json`, the gem picker list, from RePoE's `skill_gems.json`.
 - `scripts/diff_versions.py` compares two exports by node id and reports added, removed and changed nodes. The build uses it to flag 1.0 changes.
 - `docs/index.html` is a single-file canvas renderer with no dependencies. Pathing is a BFS over the node graph, and removing a node prunes anything no longer connected to the start.
 
@@ -64,6 +67,7 @@ GitHub Pages serves the `docs` folder from the `main` branch.
 ## Known limits
 
 - Keyword definitions come from RePoE's export of the game files, which can lag a patch. Keywords new in 1.0 show as not in the game data yet until RePoE updates and the site is rebuilt.
+- The gem list comes from RePoE's 0.5.5 data plus a few 1.0 gems seen in exported Build Planner files, so most new 1.0 gems are not in the picker yet.
 - No Path of Building export.
 - The frame sprite coordinates are written into `index.html`. If GGG changes `assets/frame.json`, they need to be regenerated.
 
