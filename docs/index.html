@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PoE2 1.0 passive tree</title>
-<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute and variant choices, hidden nodes that unlock when you take the node that reveals them (search still finds them, marked as locked), undo, saved builds, share links, in-game Build Planner (.build) export, pathing cost on hover, a jewel radius overlay and keyword definitions in tooltips. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
+<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute and variant choices, hidden nodes that unlock when you take the node that reveals them (search still finds them, marked as locked), undo, saved builds, share links, in-game Build Planner (.build) export, pathing cost on hover, a jewel radius overlay, keyword definitions in tooltips, and toggles for notable names and full-colour icons. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -69,6 +69,7 @@ aside h2:first-child{margin-top:0}
 aside ul{list-style:none;margin:0;padding:0}
 aside li{padding:3px 0;border-bottom:1px solid #221f19;font-size:13.5px}
 aside li span{color:var(--dim)}
+aside .tg{display:flex;align-items:center;gap:10px;font-size:14px;padding:6px 0;cursor:pointer}aside .tg input{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--gold);flex:none}
 aside .src li{font-size:13px;color:var(--dim);line-height:1.4;padding:4px 0}aside .src li span{color:var(--ink)}
 aside .empty{color:var(--dim);font-size:13.5px}
 .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
@@ -92,6 +93,9 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <div class="row"><button id="blink">Copy share link</button><button id="bfile" title="Build Planner file for the in-game passive tree">Download .build</button></div>
     <div id="impbox" class="hide"><textarea id="code" rows="3" style="width:100%;margin-top:8px;font:13px monospace;color:var(--ink);background:#1f1c17;border:1px solid #3a342a;border-radius:8px;padding:8px" aria-label="Build code"></textarea><div class="row" style="margin-top:6px"><button id="bload">Load code</button></div></div>
     <p id="bmsg" class="empty" style="margin:6px 0 0;min-height:1.2em"></p>
+    <h2>Display</h2>
+    <label class="tg"><input type="checkbox" id="optNames" checked> Show notable and keystone names</label>
+    <label class="tg"><input type="checkbox" id="optColor"> Colour all icons (not just allocated)</label>
     <h2>Jewel radius</h2>
     <div class="row" style="margin-top:0"><select id="jr" aria-label="Jewel radius overlay" style="flex:1"><option value="0">Off</option><option value="1000">Small</option><option value="1150">Medium</option><option value="1300">Large</option><option value="1500">Very Large</option></select></div>
     <p class="empty" style="margin:6px 0 0">Shown around allocated jewel sockets and any socket you hover.</p>
@@ -114,7 +118,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
     </ul>
     <h2>Credits</h2>
     <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
-    <p class="empty">Version 0.8.1. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
+    <p class="empty">Version 0.9.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
     <h2>Disclaimer</h2>
     <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
   </aside>
@@ -126,7 +130,7 @@ const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d'),tip=$('tip');
 let KW={},CH={},showCh=false,N=[],E=[],ADJ=[],ASC=[],CLASSES=[],OV={},BASE=[],OVON=new Set();
 let s=0.03,ox=0,oy=0,W=0,H=0,dpr=1;
-let JR=0,HP=new Set(),CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
+let NAMES=true,COLOR=false,JR=0,HP=new Set(),CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
 const AC={Strength:'#c0533f',Dexterity:'#4f9a4a',Intelligence:'#4a73c0'};
 let start=-1,ascId='',ascStart=-1,A=new Set(),B=new Set(),hits=new Set(),hitList=[],hitI=0,hover=-1;
 const R=[38,57,82,57,30,95,34,38];
@@ -185,7 +189,7 @@ function paint(){
       else if(t===1)fk=(asc?(fl&2?'AscendancyFrameMultichoice':'AscendancyFrameNotable'):(fl&1?'BlightedNotableFrame':'NotableFrame'))+['Unallocated','CanAllocate','Allocated'][st];
       else fk=asc?'AscendancyFrameNormal'+['Unallocated','CanAllocate','Allocated'][st]:['PSSkillFrame','PSSkillFrameHighlighted','PSSkillFrameActive'][st];
       const ic=n[9];
-      if(ic>=0){const q=ICONS[ic],w=q[2]*1.5,im=on?IMG.on:IMG.off;
+      if(ic>=0){const q=ICONS[ic],w=q[2]*1.5,im=(on||COLOR)?IMG.on:IMG.off;
         ctx.save();ctx.beginPath();ctx.arc(n[0],n[1],w/2,0,7);ctx.clip();ctx.drawImage(im,q[0],q[1],q[2],q[3],n[0]-w/2,n[1]-w/2,w,w);ctx.restore()}
       else if(!(t===6)){ctx.beginPath();ctx.arc(n[0],n[1],R[t]*0.55,0,7);ctx.fillStyle=on?'#6b5426':'#1c1915';ctx.fill()}
       const f=FR[fk];if(f){const fw=f[2]*1.5,fh=f[3]*1.5;ctx.drawImage(IMG.fr,f[0],f[1],f[2],f[3],n[0]-fw/2,n[1]-fh/2,fw,fh)}
@@ -217,7 +221,7 @@ function paint(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='center';ctx.textBaseline='top';
   for(let i=0;i<N.length;i++){
     const n=N[i],t=n[2];
-    const show=(t===6&&s>0.012)||(t===5&&i===start)||(t===2&&s>0.035)||(t===1&&s>0.11)||(t===3&&s>0.18);
+    const show=(t===6&&s>0.012)||(t===5&&i===start)||(NAMES&&((t===2&&s>0.035)||(t===1&&s>0.11)||(t===3&&s>0.18)));
     if(!vis(i)||(hid(i)&&!(hits.has(i)&&s>0.04)))continue;
     if(!show&&!(hid(i)&&hits.has(i)))continue;
     const X=n[0]*s+ox,Y=n[1]*s+oy+Math.max(R[t],1.6/s)*s+4;
@@ -378,6 +382,9 @@ $('bfile').addEventListener('click',async()=>{const b=buildFile(),txt=JSON.strin
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=(b.name.replace(/[^A-Za-z0-9 _-]/g,'').trim()||'build')+'.build';document.body.appendChild(a);a.click();a.remove();
     msg('Saved. Put it in Documents/My Games/Path of Exile 2/BuildPlanner, then pick it from the Build Planner button on your in-game tree.')}catch(e){}
   try{await navigator.clipboard.writeText(txt)}catch(e){}});
+const saveOpt=()=>{try{localStorage.setItem('poe2tree-opt',JSON.stringify({n:NAMES,c:COLOR}))}catch(e){}};
+$('optNames').addEventListener('change',e=>{NAMES=e.target.checked;saveOpt();draw()});
+$('optColor').addEventListener('change',e=>{COLOR=e.target.checked;saveOpt();draw()});
 $('jr').addEventListener('change',e=>{JR=+e.target.value;try{localStorage.setItem('poe2tree-jr',e.target.value)}catch(_){}draw()});
 window.addEventListener('hashchange',()=>{if(location.hash.length>20)try{load(dec(location.hash));msg('Loaded the tree from the link')}catch(e){}});
 $('chg').addEventListener('click',()=>{showCh=!showCh;$('chg').setAttribute('aria-pressed',showCh);$('chg').style.borderColor=showCh?'#c58cff':'';$('chg').style.color=showCh?'#c58cff':'';$('legend').classList.toggle('hide',!showCh);try{localStorage.setItem('poe2tree-ch',showCh?'1':'')}catch(e){}draw()});
@@ -440,6 +447,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*0.001
     listBuilds();
     let ok=false;
     if(location.hash.length>20)try{load(dec(location.hash));ok=true;msg('Loaded the tree from the link')}catch(e){}
+    try{const o=JSON.parse(localStorage.getItem('poe2tree-opt')||'null');if(o){NAMES=o.n!==false;COLOR=!!o.c;$('optNames').checked=NAMES;$('optColor').checked=COLOR}}catch(e){}
     try{const j=localStorage.getItem('poe2tree-jr');if(j){$('jr').value=j;JR=+j}}catch(e){}
     if(!ok)try{const v2=JSON.parse(localStorage.getItem('poe2tree-v2'));if(v2){load(v2);ok=true}}catch(e){}
     if(!ok)try{const v1=JSON.parse(localStorage.getItem('poe2tree-v1'));if(v1&&CLASSES[v1.c]){load({c:CLASSES[v1.c],a:v1.a,A:v1.A.map(i=>N[i]&&N[i][8]),B:v1.B.map(i=>N[i]&&N[i][8])});ok=true}}catch(e){}

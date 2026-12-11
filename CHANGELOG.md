@@ -2,6 +2,13 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-12-11
+
+### Added
+- Display toggles in the side panel, remembered in your browser:
+  - "Show notable and keystone names" turns the name labels on the map on or off.
+  - "Colour all icons" draws every node with its full-colour icon instead of greying out unallocated ones, which makes themed clusters easier to spot.
+
 ## [0.8.1] - 2026-12-11
 
 ### Changed
@@ -68,4 +75,4 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Added
 - First release: pan and zoom the full 1.0 tree, hover for stats, click to allocate the shortest path from your class start, search by name or stat, tree and ascendancy point counts, and stat totals.
 
-[0.8.1]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md
+[0.9.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md
