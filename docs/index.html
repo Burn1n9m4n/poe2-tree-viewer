@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PoE2 1.0 passive tree</title>
-<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute and variant choices, hidden nodes that unlock when you take the node that reveals them (search still finds them, marked as locked), undo, saved builds and shareable build codes. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
+<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute and variant choices, hidden nodes that unlock when you take the node that reveals them (search still finds them, marked as locked), undo, saved builds, share links, in-game Build Planner (.build) export, pathing cost on hover and a jewel radius overlay. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -87,8 +87,12 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <div class="row" style="margin-top:0"><select id="blist" aria-label="Saved builds" style="flex:1"></select><button id="bdel">Delete</button></div>
     <div class="row"><input id="bname" placeholder="Build name" aria-label="Build name" style="flex:1"><button id="bsave">Save</button></div>
     <div class="row"><button id="bcopy">Copy build code</button><button id="bimp">Paste code</button></div>
+    <div class="row"><button id="blink">Copy share link</button><button id="bfile" title="Build Planner file for the in-game passive tree">Download .build</button></div>
     <div id="impbox" class="hide"><textarea id="code" rows="3" style="width:100%;margin-top:8px;font:13px monospace;color:var(--ink);background:#1f1c17;border:1px solid #3a342a;border-radius:8px;padding:8px" aria-label="Build code"></textarea><div class="row" style="margin-top:6px"><button id="bload">Load code</button></div></div>
     <p id="bmsg" class="empty" style="margin:6px 0 0;min-height:1.2em"></p>
+    <h2>Jewel radius</h2>
+    <div class="row" style="margin-top:0"><select id="jr" aria-label="Jewel radius overlay" style="flex:1"><option value="0">Off</option><option value="1000">Small</option><option value="1150">Medium</option><option value="1300">Large</option><option value="1500">Very Large</option></select></div>
+    <p class="empty" style="margin:6px 0 0">Shown around allocated jewel sockets and any socket you hover.</p>
     <h2>Attributes</h2>
     <p class="empty" style="margin:0" id="attrs">No attribute nodes allocated.</p>
     <div class="row"><button data-all="Strength">All Str</button><button data-all="Dexterity">All Dex</button><button data-all="Intelligence">All Int</button></div>
@@ -101,7 +105,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <p class="empty">Official export from GGG, <a style="color:var(--gold)" href="https://github.com/grindinggear/poe2-skilltree-export">grindinggear/poe2-skilltree-export</a>, as of Dec 10 2026.</p>
     <h2>Credits</h2>
     <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
-    <p class="empty">Version 0.6.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
+    <p class="empty">Version 0.7.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
     <h2>Disclaimer</h2>
     <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
   </aside>
@@ -113,7 +117,7 @@ const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d'),tip=$('tip');
 let CH={},showCh=false,N=[],E=[],ADJ=[],ASC=[],CLASSES=[],OV={},BASE=[],OVON=new Set();
 let s=0.03,ox=0,oy=0,W=0,H=0,dpr=1;
-let CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
+let JR=0,HP=new Set(),CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
 const AC={Strength:'#c0533f',Dexterity:'#4f9a4a',Intelligence:'#4a73c0'};
 let start=-1,ascId='',ascStart=-1,A=new Set(),B=new Set(),hits=new Set(),hitList=[],hitI=0,hover=-1;
 const R=[38,57,82,57,30,95,34,38];
@@ -198,6 +202,9 @@ function paint(){
     if(hits.has(i)){ctx.beginPath();ctx.arc(n[0],n[1],r+Math.max(18,5/s),0,7);ctx.lineWidth=Math.max(6,2/s);ctx.strokeStyle='#4fd1c5';ctx.stroke()}
     if(i===hover){ctx.beginPath();ctx.arc(n[0],n[1],r+Math.max(10,3/s),0,7);ctx.lineWidth=Math.max(4,1.5/s);ctx.strokeStyle='#fff';ctx.stroke()}
   }
+  if(JR){const r=JR*1.2;const socks=[...A].filter(i=>N[i][2]===3);if(hover>=0&&N[hover][2]===3&&!socks.includes(hover))socks.push(hover);
+    for(const i of socks){const n=N[i];ctx.beginPath();ctx.arc(n[0],n[1],r,0,7);ctx.fillStyle='rgba(127,211,255,0.06)';ctx.fill();ctx.lineWidth=Math.max(6,1.5/s);ctx.strokeStyle='rgba(127,211,255,0.7)';ctx.stroke()}}
+  if(HP.size){for(const i of HP){const n=N[i];ctx.beginPath();ctx.arc(n[0],n[1],Math.max(R[n[2]],1.6/s)+Math.max(8,2.5/s),0,7);ctx.lineWidth=Math.max(5,1.8/s);ctx.strokeStyle='#fb923c';ctx.stroke()}}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='center';ctx.textBaseline='top';
   for(let i=0;i<N.length;i++){
     const n=N[i],t=n[2];
@@ -229,11 +236,12 @@ function pick(mx,my){
     const r=Math.max(R[n[2]],6/s)+4/s;if(d<r*r&&d<bd){bd=d;best=i}}
   return best;
 }
+function pathTo(i){if(i<0||has(i)||hid(i))return null;const n=N[i];if(n[5])return n[5]===ascId&&passAsc(i)?path(B,passAsc,i):null;return passMain(i)?path(A,passMain,i):null}
 function tipShow(i,mx,my){
   if(i<0){tip.style.display='none';return}
   const n=N[i],kind=['Passive','Notable','Keystone','Jewel socket','Mastery','Class start','Ascendancy','Attribute'][n[2]];
   const asc=n[5]?(ASC.find(a=>a[0]===n[5])||[,n[5]])[1]:'';
-  tip.innerHTML='<h3>'+esc(n[3])+'</h3><div class="k">'+esc(kind+(asc?' · '+asc:'')+(OVON.has(i)?' · '+CLASSES[$('cls').value]+' version (base: '+BASE[i][0]+')':''))+'</div>'+(statsOf(i).length?statsOf(i).map(x=>'<p>'+esc(x)+'</p>').join(''):'<p style="color:#9b927e">No stats</p>')+(hid(i)?'<p style="color:#4fd1c5;margin-top:6px">Locked: '+esc(lockedBy(i))+'</p>':'')+(n[12]&&n[12].length?'<div style="margin-top:6px;color:#9b927e;font-size:12px">'+(has(i)?'Choice (shift-click or Pick mode to change):':'Choose one when allocated:')+'</div>'+n[12].map((v,j)=>{const on=has(i)&&(CHO.get(i)||0)===j;return '<p style="color:'+(on?'#e0b354':'#8f8a7c')+'">'+(on?'&#9656; ':'')+esc(vlabel(i,j))+(v[0]!==vlabel(i,j)||!v[1].length?'':': '+esc(v[1].slice(0,2).join('; ')))+'</p>'}).join(''):'')+(CH[i]===1?'<p style="color:#5fd068;margin-top:6px">New in 1.0</p>':CH[i]?'<p style="color:#c58cff;margin-top:6px">Changed since 0.5.5. Was: '+esc(CH[i][0])+(CH[i][1].length?' ('+esc(CH[i][1].join('; '))+')':'')+'</p>':'');
+  tip.innerHTML='<h3>'+esc(n[3])+'</h3><div class="k">'+esc(kind+(asc?' · '+asc:'')+(OVON.has(i)?' · '+CLASSES[$('cls').value]+' version (base: '+BASE[i][0]+')':''))+'</div>'+(statsOf(i).length?statsOf(i).map(x=>'<p>'+esc(x)+'</p>').join(''):'<p style="color:#9b927e">No stats</p>')+(HP.size&&i===hover?'<p style="color:#fb923c;margin-top:6px">Points to reach: '+HP.size+'</p>':'')+(hid(i)?'<p style="color:#4fd1c5;margin-top:6px">Locked: '+esc(lockedBy(i))+'</p>':'')+(n[12]&&n[12].length?'<div style="margin-top:6px;color:#9b927e;font-size:12px">'+(has(i)?'Choice (shift-click or Pick mode to change):':'Choose one when allocated:')+'</div>'+n[12].map((v,j)=>{const on=has(i)&&(CHO.get(i)||0)===j;return '<p style="color:'+(on?'#e0b354':'#8f8a7c')+'">'+(on?'&#9656; ':'')+esc(vlabel(i,j))+(v[0]!==vlabel(i,j)||!v[1].length?'':': '+esc(v[1].slice(0,2).join('; ')))+'</p>'}).join(''):'')+(CH[i]===1?'<p style="color:#5fd068;margin-top:6px">New in 1.0</p>':CH[i]?'<p style="color:#c58cff;margin-top:6px">Changed since 0.5.5. Was: '+esc(CH[i][0])+(CH[i][1].length?' ('+esc(CH[i][1].join('; '))+')':'')+'</p>':'');
   tip.style.display='block';
   const tw=tip.offsetWidth,th=tip.offsetHeight;
   tip.style.left=Math.min(mx+16,W-tw-8)+'px';tip.style.top=(my+16+th>H?my-th-12:my+16)+'px';
@@ -260,7 +268,7 @@ function path(set,pass,to){
 function prune(set,root,pass){
   const keep=new Set([root]),qd=[root];
   for(let h=0;h<qd.length;h++)for(const v of ADJ[qd[h]])if(set.has(v)&&!keep.has(v)&&pass(v)){keep.add(v);qd.push(v)}
-  return keep;
+  return new Set([root,...[...set].filter(x=>x!==root&&keep.has(x))]);
 }
 function click(i,shift){
   if(i<0)return;const n=N[i];
@@ -271,11 +279,11 @@ function click(i,shift){
   if(n[5]){
     if(n[5]!==ascId)return;
     if(B.has(i)){if(i===ascStart){hist.pop();return}B.delete(i);B=prune(B,ascStart,passAsc);A=prune(A,start,passMain);B=prune(B,ascStart,passAsc);cleanSide()}
-    else{const p=path(B,passAsc,i);if(p)p.forEach(x=>B.add(x))}
+    else{const p=path(B,passAsc,i);if(p)p.reverse().forEach(x=>B.add(x))}
   }else{
     if(!passMain(i)){hist.pop();return}
     if(A.has(i)){if(i===start){hist.pop();return}A.delete(i);A=prune(A,start,passMain);A=prune(A,start,passMain);B=ascStart>=0?prune(B,ascStart,passAsc):B;cleanSide()}
-    else{const p=path(A,passMain,i);if(p)p.forEach(x=>{A.add(x);if(N[x][2]===7&&!ATTR.has(x))ATTR.set(x,lastAttr)})}
+    else{const p=path(A,passMain,i);if(p)p.reverse().forEach(x=>{A.add(x);if(N[x][2]===7&&!ATTR.has(x))ATTR.set(x,lastAttr)})}
   }
   update();
 }
@@ -330,7 +338,15 @@ function load(o){
   const full={S:'Strength',D:'Dexterity',I:'Intelligence'};ATTR=new Map();for(const [id,v] of o.T||[]){const i=m(id);if(i!==undefined&&A.has(i))ATTR.set(i,full[v])}
   update();
 }
-const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))),dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))),dec=s=>{s=s.trim().replace(/^#/,'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))))};
+const enc64u=o=>enc(o).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function shareURL(){return location.href.split('#')[0]+'#'+enc64u(ser())}
+function buildFile(){
+  const nm=$('bname').value.trim()||($('cls').selectedOptions[0].text+' '+($('asc').selectedOptions[0]?.text||''));
+  const ent=i=>{const n=N[i],id=n[13];if(n[2]===7&&ATTR.has(i))return {id,additional_text:'Choose '+ATTR.get(i)};if(n[12]&&n[12].length)return {id,additional_text:'Choose '+vlabel(i,CHO.get(i)||0)};return id};
+  const ps=[...A].filter(i=>N[i][2]!==5).map(ent).concat([...B].filter(i=>N[i][2]!==6).map(ent));
+  return {name:nm,link:shareURL(),description:'Made with the PoE2 passive tree viewer by Burn1n9m4n',ascendancy:ascId,passives:ps};
+}
 function builds(){try{return JSON.parse(localStorage.getItem('poe2tree-builds')||'{}')}catch(e){return {}}}
 function listBuilds(sel){const b=builds(),k=Object.keys(b).sort();$('blist').innerHTML='<option value="">'+(k.length?'Load a saved build…':'No saved builds yet')+'</option>'+k.map(n=>'<option'+(n===sel?' selected':'')+'>'+esc(n)+'</option>').join('')}
 const msg=t=>{$('bmsg').textContent=t};
@@ -342,6 +358,13 @@ $('bimp').addEventListener('click',()=>{$('impbox').classList.toggle('hide');$('
 $('bload').addEventListener('click',()=>{try{load(dec($('code').value));msg('Build loaded')}catch(e){msg('That code could not be read.')}});
 document.querySelectorAll('[data-all]').forEach(b=>b.addEventListener('click',()=>{snap();lastAttr=b.dataset.all;for(const i of A)if(N[i][2]===7)ATTR.set(i,lastAttr);update()}));
 $('undo').addEventListener('click',undo);
+$('blink').addEventListener('click',async()=>{const u=shareURL();try{history.replaceState(null,'',u)}catch(e){}try{await navigator.clipboard.writeText(u);msg('Share link copied. Anyone who opens it gets this tree.')}catch(e){$('impbox').classList.remove('hide');$('code').value=u;$('code').select();msg('Copy was blocked, so the link is in the box below.')}});
+$('bfile').addEventListener('click',async()=>{const b=buildFile(),txt=JSON.stringify(b,null,2);
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=(b.name.replace(/[^A-Za-z0-9 _-]/g,'').trim()||'build')+'.build';document.body.appendChild(a);a.click();a.remove();
+    msg('Saved. Put it in Documents/My Games/Path of Exile 2/BuildPlanner, then pick it from the Build Planner button on your in-game tree.')}catch(e){}
+  try{await navigator.clipboard.writeText(txt)}catch(e){}});
+$('jr').addEventListener('change',e=>{JR=+e.target.value;try{localStorage.setItem('poe2tree-jr',e.target.value)}catch(_){}draw()});
+window.addEventListener('hashchange',()=>{if(location.hash.length>20)try{load(dec(location.hash));msg('Loaded the tree from the link')}catch(e){}});
 $('chg').addEventListener('click',()=>{showCh=!showCh;$('chg').setAttribute('aria-pressed',showCh);$('chg').style.borderColor=showCh?'#c58cff':'';$('chg').style.color=showCh?'#c58cff':'';$('legend').classList.toggle('hide',!showCh);try{localStorage.setItem('poe2tree-ch',showCh?'1':'')}catch(e){}draw()});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();undo()}});
 $('mode').addEventListener('click',()=>{attrMode=!attrMode;$('mode').setAttribute('aria-pressed',attrMode);$('mode').style.borderColor=attrMode?'#e0b354':'';$('mode').style.color=attrMode?'#e0b354':''});
@@ -378,11 +401,11 @@ cv.addEventListener('pointermove',e=>{
     if(ptr.size===2){p.x=e.offsetX;p.y=e.offsetY;const [a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoom(d/pinch,(a.x+b.x)/2,(a.y+b.y)/2);pinch=d;moved=99;return}
     const dx=e.offsetX-p.x,dy=e.offsetY-p.y;p.x=e.offsetX;p.y=e.offsetY;moved+=Math.abs(dx)+Math.abs(dy);ox+=dx;oy+=dy;cv.style.cursor='grabbing';tip.style.display='none';draw();return;
   }
-  const i=pick(e.offsetX,e.offsetY);if(i!==hover){hover=i;draw()}tipShow(i,e.offsetX,e.offsetY);
+  const i=pick(e.offsetX,e.offsetY);if(i!==hover){hover=i;HP=new Set(pathTo(i)||[]);draw()}tipShow(i,e.offsetX,e.offsetY);
 });
 const up=e=>{ptr.delete(e.pointerId);cv.style.cursor='grab';if(ptr.size<2)pinch=0;if(e.type==='pointerup'&&moved<6&&ptr.size===0){const i=pick(e.offsetX,e.offsetY);click(i,e.shiftKey);tipShow(i,e.offsetX,e.offsetY)}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-cv.addEventListener('pointerleave',()=>{hover=-1;tip.style.display='none';draw()});
+cv.addEventListener('pointerleave',()=>{hover=-1;HP=new Set();tip.style.display='none';draw()});
 function zoom(f,mx,my){const ns=Math.min(1.5,Math.max(0.006,s*f));ox=mx-(mx-ox)*ns/s;oy=my-(my-oy)*ns/s;s=ns;draw()}
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*0.0015),e.offsetX,e.offsetY)},{passive:false});
 
@@ -401,7 +424,9 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*0.001
     try{if(localStorage.getItem('poe2tree-ch'))$('chg').click()}catch(e){}
     listBuilds();
     let ok=false;
-    try{const v2=JSON.parse(localStorage.getItem('poe2tree-v2'));if(v2){load(v2);ok=true}}catch(e){}
+    if(location.hash.length>20)try{load(dec(location.hash));ok=true;msg('Loaded the tree from the link')}catch(e){}
+    try{const j=localStorage.getItem('poe2tree-jr');if(j){$('jr').value=j;JR=+j}}catch(e){}
+    if(!ok)try{const v2=JSON.parse(localStorage.getItem('poe2tree-v2'));if(v2){load(v2);ok=true}}catch(e){}
     if(!ok)try{const v1=JSON.parse(localStorage.getItem('poe2tree-v1'));if(v1&&CLASSES[v1.c]){load({c:CLASSES[v1.c],a:v1.a,A:v1.A.map(i=>N[i]&&N[i][8]),B:v1.B.map(i=>N[i]&&N[i][8])});ok=true}}catch(e){}
     if(!ok){const si=CLASSES.indexOf('Shadow');$('cls').value=si;setClass(si);setAsc('Shadow2')}
     hist=[];

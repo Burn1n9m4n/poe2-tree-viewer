@@ -81,7 +81,7 @@ for k in ids:
         si=v['classStartIndex']; name=' / '.join(cls_names[i] for i in si if i in cls_names)
     asc=v.get('ascendancyId','')
     if t==6 and asc in asc_names: name=asc_names[asc][0]
-    nodes.append([round(v['x']),round(v['y']),t,name,stats,asc,1 if v.get('hideConnection') else 0, v.get('classStartIndex') or [], int(k), icon(v), (1 if v.get('isBlighted') else 0)|(2 if (v.get('isMultipleChoiceVariant') or v.get('isMultipleChoice')) else 0), ucon(v), variants])
+    nodes.append([round(v['x']),round(v['y']),t,name,stats,asc,1 if v.get('hideConnection') else 0, v.get('classStartIndex') or [], int(k), icon(v), (1 if v.get('isBlighted') else 0)|(2 if (v.get('isMultipleChoiceVariant') or v.get('isMultipleChoice')) else 0), ucon(v), variants, v.get('id','')])
 edges=[];seen=set()
 for k in ids:
     v=N[k]

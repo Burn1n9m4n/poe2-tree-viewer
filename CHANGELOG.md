@@ -2,6 +2,17 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-11
+
+### Added
+- "Download .build" exports the tree as a Build Planner file for the in-game passive tree. Put it in Documents/My Games/Path of Exile 2/BuildPlanner and pick it from the Build Planner button on your tree. Attribute and variant choices are included as hover notes.
+- "Copy share link" puts the whole build in the page link, so anyone who opens it gets the same tree.
+- Hovering an unallocated node outlines the route to it and shows the points it costs to reach.
+- Jewel radius overlay (Small, Medium, Large, Very Large) around allocated jewel sockets and any socket you hover. Radii from Path of Building's PoE2 data.
+
+### Changed
+- Allocation order is kept, so exported builds list passives in the order you took them.
+
 ## [0.6.0] - 2026-12-11
 
 ### Added
@@ -46,4 +57,4 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Added
 - First release: pan and zoom the full 1.0 tree, hover for stats, click to allocate the shortest path from your class start, search by name or stat, tree and ascendancy point counts, and stat totals.
 
-[0.6.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md
+[0.7.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md

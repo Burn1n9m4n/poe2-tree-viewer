@@ -15,7 +15,9 @@ Live version: https://burn1n9m4n.github.io/poe2-tree-viewer/
 - Hidden nodes stay hidden until you take the node that reveals them, for example Oracle's Unseen Path, Lessons in War's variants or the Oath of the Brotherhood chain
 - Search by node name or stat text. Hidden nodes still show up in results as locked, with what unlocks them
 - Stat totals and a list of allocated notables, with a copy button
-- Undo, saved builds (stored in the browser), and portable build codes for sharing
+- Undo, saved builds (stored in the browser), portable build codes and share links
+- Export to a Build Planner `.build` file that the game can load and highlight on your in-game tree
+- Route preview and point cost when you hover a node, and a jewel radius overlay
 - An optional highlight of every node that is new or changed since 0.5.5, with the old text in the tooltip
 
 ## How it works
