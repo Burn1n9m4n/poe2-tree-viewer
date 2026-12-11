@@ -40,7 +40,7 @@ h1{font:600 20px/1.1 Cinzel,serif;margin:0 6px 0 0;color:var(--gold);white-space
   <input id="q" type="search" placeholder="Search nodes or stats" aria-label="Search">
   <span id="hits"></span>
   <span class="sp"></span>
-  <span class="pts">Tree <b id="pm">0</b> Set 1 <b id="pw1" style="color:#fb7185">0</b> Set 2 <b id="pw2" style="color:#60a5fa">0</b> Asc <b id="pa">0</b></span>
+  <span class="pts">Tree <b id="pm">0</b> Set 1 <b id="pw1" style="color:#f0457e">0</b> Set 2 <b id="pw2" style="color:#4ade4f">0</b> Asc <b id="pa">0</b></span>
   <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
   <button id="mode" aria-pressed="false" title="Toggle: clicks on allocated nodes pick attributes or variants instead of removing them">Pick mode</button>
   <button id="chg" aria-pressed="false" title="Highlight nodes new or changed since 0.5.5">1.0 changes</button>
@@ -87,7 +87,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
 #stages .diff b{color:#67e8f9;font-weight:600}#stages .diff i{color:#f87171;font-style:normal;font-weight:600}
 #stages .mini{min-height:34px;padding:0 10px;font-size:14px}
 #stages .wm{display:inline-flex;gap:0;margin-left:6px}#stages .wm .mini{border-radius:0}#stages .wm .mini:first-child{border-radius:8px 0 0 8px}#stages .wm .mini:last-child{border-radius:0 8px 8px 0}
-#stages .wmb[data-w="0"].on{border-color:var(--gold);color:var(--gold)}#stages .wmb[data-w="1"].on{border-color:#fb7185;color:#fb7185}#stages .wmb[data-w="2"].on{border-color:#60a5fa;color:#60a5fa}
+#stages .wmb[data-w="0"].on{border-color:var(--gold);color:var(--gold)}#stages .wmb[data-w="1"].on{border-color:#f0457e;color:#f0457e}#stages .wmb[data-w="2"].on{border-color:#4ade4f;color:#4ade4f}
 </style>
 <div id="stages" aria-label="Build stages"></div>
 <main>
@@ -134,7 +134,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
     </ul>
     <h2>Credits</h2>
     <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
-    <p class="empty">Version 0.13.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
+    <p class="empty">Version 0.13.1. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
     <h2>Disclaimer</h2>
     <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
   </aside>
@@ -289,7 +289,7 @@ function tipShow(i,mx,my){
 }
 
 const has=i=>A.has(i)||B.has(i)||WS[0].has(i)||WS[1].has(i);
-const WC=['#fb7185','#60a5fa'];
+const WC=['#f0457e','#4ade4f'];
 function hid(i){const u=N[i][11];if(Array.isArray(u))return !has(u[0])||(CHO.get(u[0])||0)!==u[1];return u!==undefined&&u>=0&&!has(u)}
 const vlabel=(i,j)=>{const v=N[i][12][j];return v[0]===N[i][3]&&v[1].length?v[1][0]:v[0]};
 function statsOf(i){const n=N[i];if(n[2]===7&&ATTR.has(i))return n[4].map(x=>x.replace('any Attribute',ATTR.get(i)));if(n[12]&&n[12].length&&has(i)){const v=n[12][CHO.get(i)||0];return n[4].concat(v[1])}return n[4]}
