@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - 2026-12-11
+
+### Changed
+- Share links and build codes use a compact binary format: sorted, delta-encoded node ids, stages stored as changes from the previous stage, and attribute and variant choices stored once. A six-stage campaign tree went from about 4,600 characters to about 300, short enough for a Discord message.
+- Older links and codes still load.
+
 ## [0.10.0] - 2026-12-11
 
 ### Added
@@ -85,4 +91,4 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Added
 - First release: pan and zoom the full 1.0 tree, hover for stats, click to allocate the shortest path from your class start, search by name or stat, tree and ascendancy point counts, and stat totals.
 
-[0.10.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md
+[0.11.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md

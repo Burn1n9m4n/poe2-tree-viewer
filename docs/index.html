@@ -130,7 +130,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
     </ul>
     <h2>Credits</h2>
     <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
-    <p class="empty">Version 0.10.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
+    <p class="empty">Version 0.11.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
     <h2>Disclaimer</h2>
     <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
   </aside>
@@ -405,7 +405,52 @@ function loadRaw(o){
 function load(o){snap();loadRaw(o)}
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))),dec=s=>{s=s.trim().replace(/^#/,'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))))};
 const enc64u=o=>enc(o).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-function shareURL(){return location.href.split('#')[0]+'#'+enc64u(ser())}
+/* Compact build code (format 4): bytes = varints, base64url.
+   header: 4, class index, asc id, stage count, current stage
+   per stage: name (empty = "Act N"), level (0 = blank), then four id sets as changes vs the previous stage:
+   tree added, tree removed, ascendancy added, ascendancy removed. Sets are sorted and delta-encoded.
+   then global: Str attribute nodes, Int attribute nodes (others are Dex), variant choices. */
+function packBuild(o){
+  const out=[],u=v=>{v=Math.max(0,Math.floor(v));while(v>=128){out.push((v&127)|128);v=Math.floor(v/128)}out.push(v)};
+  const str=s=>{const b=new TextEncoder().encode(s||'');u(b.length);b.forEach(x=>out.push(x))};
+  const set=a=>{const s=[...new Set(a)].sort((x,y)=>x-y);u(s.length);let p=0;for(const x of s){u(x-p);p=x}};
+  const skip=new Set(N.filter(n=>n[2]===5||n[2]===6).map(n=>n[8]));
+  u(4);u(CLASSES.indexOf(o.c));str(o.a);u(o.S.length);u(o.cur||0);
+  let pa=new Set(),pb=new Set();const Tm=new Map(),Vm=new Map();
+  o.S.forEach((s,k)=>{
+    str(s.n===('Act '+(k+1))?'':s.n);u(+s.l||0);
+    const a=new Set(s.A.filter(x=>!skip.has(x))),b=new Set(s.B.filter(x=>!skip.has(x)));
+    set([...a].filter(x=>!pa.has(x)));set([...pa].filter(x=>!a.has(x)));
+    set([...b].filter(x=>!pb.has(x)));set([...pb].filter(x=>!b.has(x)));
+    pa=a;pb=b;(s.T||[]).forEach(([id,v])=>Tm.set(id,v));(s.V||[]).forEach(([id,v])=>Vm.set(id,v));
+  });
+  set([...Tm].filter(e=>e[1]==='S').map(e=>e[0]));set([...Tm].filter(e=>e[1]==='I').map(e=>e[0]));
+  const vs=[...Vm].sort((x,y)=>x[0]-y[0]);u(vs.length);let p=0;for(const [id,v] of vs){u(id-p);u(v);p=id}
+  let bin='';out.forEach(x=>bin+=String.fromCharCode(x));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function unpackBuild(s){
+  s=s.trim().replace(/^#/,'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+  const bin=atob(s),by=Uint8Array.from(bin,c=>c.charCodeAt(0));let i=0;
+  const u=()=>{let v=0,m=1,c;do{if(i>=by.length)throw 0;c=by[i++];v+=(c&127)*m;m*=128}while(c&128);return v};
+  const str=()=>{const n=u(),r=new TextDecoder().decode(by.slice(i,i+n));i+=n;return r};
+  const set=()=>{const n=u(),r=[];let p=0;for(let k=0;k<n;k++){p+=u();r.push(p)}return r};
+  if(u()!==4)throw 0;const c=CLASSES[u()],a=str(),cnt=u(),cur=u();
+  const S=[];let pa=new Set(),pb=new Set();
+  for(let k=0;k<cnt;k++){const n=str()||('Act '+(k+1)),l=u()||'';
+    const aa=set(),ar=new Set(set()),ba=set(),br=new Set(set());
+    pa=new Set([...[...pa].filter(x=>!ar.has(x)),...aa]);pb=new Set([...[...pb].filter(x=>!br.has(x)),...ba]);
+    S.push({n,l,A:[...pa],B:[...pb]})}
+  const Ts=new Set(set()),Ti=new Set(set());const V=[];const vn=u();let p=0;for(let k=0;k<vn;k++){p+=u();V.push([p,u()])}
+  const order=ids=>{const want=new Set(ids.map(x=>ID.get(x)).filter(x=>x!==undefined));const st=N.findIndex(n=>n[2]===5&&n[7].includes(CLASSES.indexOf(c)));
+    const seen=new Set([st]),q=[st],res=[];for(let h=0;h<q.length;h++)for(const v of ADJ[q[h]])if(want.has(v)&&!seen.has(v)){seen.add(v);q.push(v);res.push(N[v][8])}
+    for(const x of ids)if(!res.includes(x))res.push(x);return res};
+  S.forEach(st=>{st.A=order(st.A);st.T=st.A.filter(id=>{const x=ID.get(id);return x!==undefined&&N[x][2]===7}).map(id=>[id,Ts.has(id)?'S':Ti.has(id)?'I':'D']);
+    const bs=new Set(st.B),as=new Set(st.A);st.V=V.filter(([id])=>bs.has(id)||as.has(id))});
+  return {v:3,c,a,cur:Math.min(cur,cnt-1),S};
+}
+function readCode(s){s=s.trim().replace(/^#/,'');if(/^ey/.test(s))return dec(s);return unpackBuild(s)}
+function shareURL(){return location.href.split('#')[0]+'#'+packBuild(ser())}
 function buildFile(){
   const nm=$('bname').value.trim()||($('cls').selectedOptions[0].text+' '+($('asc').selectedOptions[0]?.text||''));
   const ent=i=>{const n=N[i],id=n[13];if(n[2]===7&&ATTR.has(i))return {id,additional_text:'Choose '+ATTR.get(i)};if(n[12]&&n[12].length)return {id,additional_text:'Choose '+vlabel(i,CHO.get(i)||0)};return id};
@@ -426,9 +471,9 @@ const msg=t=>{$('bmsg').textContent=t};
 $('bsave').addEventListener('click',()=>{const n=$('bname').value.trim()||($('cls').selectedOptions[0].text+' '+$('asc').selectedOptions[0]?.text);const b=builds();b[n]=ser();try{localStorage.setItem('poe2tree-builds',JSON.stringify(b));listBuilds(n);msg('Saved "'+n+'" in this browser')}catch(e){msg('This browser blocked saving. Use Copy build code instead.')}});
 $('blist').addEventListener('change',e=>{const b=builds()[e.target.value];if(b){load(b);$('bname').value=e.target.value;msg('Loaded "'+e.target.value+'"')}});
 $('bdel').addEventListener('click',()=>{const n=$('blist').value;if(!n)return;const b=builds();delete b[n];try{localStorage.setItem('poe2tree-builds',JSON.stringify(b))}catch(e){}listBuilds();msg('Deleted "'+n+'"')});
-$('bcopy').addEventListener('click',async()=>{const c=enc(ser());$('code').value=c;try{await navigator.clipboard.writeText(c);msg('Build code copied. Paste it here on any device to load it.')}catch(e){$('impbox').classList.remove('hide');$('code').select();msg('Copy was blocked, so the code is in the box below.')}});
+$('bcopy').addEventListener('click',async()=>{const c=packBuild(ser());$('code').value=c;try{await navigator.clipboard.writeText(c);msg('Build code copied. Paste it here on any device to load it.')}catch(e){$('impbox').classList.remove('hide');$('code').select();msg('Copy was blocked, so the code is in the box below.')}});
 $('bimp').addEventListener('click',()=>{$('impbox').classList.toggle('hide');$('code').focus()});
-$('bload').addEventListener('click',()=>{try{load(dec($('code').value));msg('Build loaded')}catch(e){msg('That code could not be read.')}});
+$('bload').addEventListener('click',()=>{try{load(readCode($('code').value));msg('Build loaded')}catch(e){msg('That code could not be read.')}});
 document.querySelectorAll('[data-all]').forEach(b=>b.addEventListener('click',()=>{snap();lastAttr=b.dataset.all;for(const i of A)if(N[i][2]===7)ATTR.set(i,lastAttr);update()}));
 $('undo').addEventListener('click',undo);
 $('blink').addEventListener('click',async()=>{const u=shareURL();try{history.replaceState(null,'',u)}catch(e){}try{await navigator.clipboard.writeText(u);msg('Share link copied. Anyone who opens it gets this tree.')}catch(e){$('impbox').classList.remove('hide');$('code').value=u;$('code').select();msg('Copy was blocked, so the link is in the box below.')}});
@@ -440,7 +485,7 @@ const saveOpt=()=>{try{localStorage.setItem('poe2tree-opt',JSON.stringify({n:NAM
 $('optNames').addEventListener('change',e=>{NAMES=e.target.checked;saveOpt();draw()});
 $('optColor').addEventListener('change',e=>{COLOR=e.target.checked;saveOpt();draw()});
 $('jr').addEventListener('change',e=>{JR=+e.target.value;try{localStorage.setItem('poe2tree-jr',e.target.value)}catch(_){}draw()});
-window.addEventListener('hashchange',()=>{if(location.hash.length>20)try{load(dec(location.hash));msg('Loaded the tree from the link')}catch(e){}});
+window.addEventListener('hashchange',()=>{if(location.hash.length>8)try{load(readCode(location.hash));msg('Loaded the tree from the link')}catch(e){}});
 $('chg').addEventListener('click',()=>{showCh=!showCh;$('chg').setAttribute('aria-pressed',showCh);$('chg').style.borderColor=showCh?'#c58cff':'';$('chg').style.color=showCh?'#c58cff':'';$('legend').classList.toggle('hide',!showCh);try{localStorage.setItem('poe2tree-ch',showCh?'1':'')}catch(e){}draw()});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();undo()}});
 $('mode').addEventListener('click',()=>{attrMode=!attrMode;$('mode').setAttribute('aria-pressed',attrMode);$('mode').style.borderColor=attrMode?'#e0b354':'';$('mode').style.color=attrMode?'#e0b354':''});
@@ -500,7 +545,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*0.001
     try{if(localStorage.getItem('poe2tree-ch'))$('chg').click()}catch(e){}
     listBuilds();renderStages();
     let ok=false;
-    if(location.hash.length>20)try{load(dec(location.hash));ok=true;msg('Loaded the tree from the link')}catch(e){}
+    if(location.hash.length>8)try{load(readCode(location.hash));ok=true;msg('Loaded the tree from the link')}catch(e){}
     try{const o=JSON.parse(localStorage.getItem('poe2tree-opt')||'null');if(o){NAMES=o.n!==false;COLOR=!!o.c;$('optNames').checked=NAMES;$('optColor').checked=COLOR}}catch(e){}
     try{const j=localStorage.getItem('poe2tree-jr');if(j){$('jr').value=j;JR=+j}}catch(e){}
     if(!ok)try{const v2=JSON.parse(localStorage.getItem('poe2tree-v2'));if(v2){load(v2);ok=true}}catch(e){}
