@@ -74,9 +74,9 @@ GitHub Pages serves the `docs` folder from the `main` branch.
 | Feature ideas: share links, route cost and the jewel radius overlay | [poe2db's passive tree](https://poe2db.tw/us/passive-skill-tree/) | Ideas only, no code or data taken |
 | Fonts | Cinzel and Inter from [Google Fonts](https://fonts.google.com/) | SIL Open Font License |
 
-## Changelog
+## Changelog and releases
 
-See [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md). Releases are automatic: when a new version heading lands at the top of the changelog on `main`, the Release workflow in `.github/workflows/release.yml` creates the tag and a GitHub release with that version's notes.
 
 ## Credits
 
