@@ -2,6 +2,11 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.12.0] - 2026-12-11
+
+### Added
+- "Shorten link" button that turns the share link into an is.gd short link and copies it. If the browser blocks the direct request, it offers a link to is.gd's own page instead. Each visitor's browser talks to is.gd directly, so any rate limit applies per person, not to the site.
+
 ## [0.11.0] - 2026-12-11
 
 ### Changed
@@ -91,4 +96,4 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Added
 - First release: pan and zoom the full 1.0 tree, hover for stats, click to allocate the shortest path from your class start, search by name or stat, tree and ascendancy point counts, and stat totals.
 
-[0.11.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md
+[0.12.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md

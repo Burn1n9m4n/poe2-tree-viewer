@@ -26,6 +26,10 @@ Some features (share links, route cost, the jewel radius overlay) were
 inspired by poe2db's passive tree, https://poe2db.tw/us/passive-skill-tree/
 No code or data was taken from it.
 
+Optional short links are created by is.gd (https://is.gd/) when a visitor
+presses Shorten link. The share link is sent to is.gd from that visitor's
+browser.
+
 Fonts: Cinzel and Inter, from Google Fonts, under the SIL Open Font License.
 
 If you represent Grinding Gear Games and would like any material removed,

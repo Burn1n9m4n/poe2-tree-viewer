@@ -102,7 +102,8 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <div class="row" style="margin-top:0"><select id="blist" aria-label="Saved builds" style="flex:1"></select><button id="bdel">Delete</button></div>
     <div class="row"><input id="bname" placeholder="Build name" aria-label="Build name" style="flex:1"><button id="bsave">Save</button></div>
     <div class="row"><button id="bcopy">Copy build code</button><button id="bimp">Paste code</button></div>
-    <div class="row"><button id="blink">Copy share link</button><button id="bfile" title="Build Planner file for the in-game passive tree">Download .build</button></div>
+    <div class="row"><button id="blink">Copy share link</button><button id="bshort" title="Shorten the share link with is.gd">Shorten link</button></div>
+    <div class="row"><button id="bfile" title="Build Planner file for the in-game passive tree">Download .build</button></div>
     <div id="impbox" class="hide"><textarea id="code" rows="3" style="width:100%;margin-top:8px;font:13px monospace;color:var(--ink);background:#1f1c17;border:1px solid #3a342a;border-radius:8px;padding:8px" aria-label="Build code"></textarea><div class="row" style="margin-top:6px"><button id="bload">Load code</button></div></div>
     <p id="bmsg" class="empty" style="margin:6px 0 0;min-height:1.2em"></p>
     <h2>Display</h2>
@@ -126,11 +127,12 @@ aside .empty{color:var(--dim);font-size:13.5px}
       <li><span>Jewel radius sizes:</span> <a style="color:var(--gold)" href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2">Path of Building Community (PoE2)</a> data</li>
       <li><span>.build file format:</span> GGG's <a style="color:var(--gold)" href="https://www.pathofexile.com/developer/docs/game">Build Planner developer docs</a></li>
       <li><span>Feature ideas:</span> share links, route cost and the jewel radius overlay were inspired by <a style="color:var(--gold)" href="https://poe2db.tw/us/passive-skill-tree/">poe2db's passive tree</a></li>
+      <li><span>Short links:</span> optional, made by <a style="color:var(--gold)" href="https://is.gd/">is.gd</a> when you press Shorten link</li>
       <li><span>Fonts:</span> Cinzel and Inter from Google Fonts (SIL Open Font License)</li>
     </ul>
     <h2>Credits</h2>
     <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
-    <p class="empty">Version 0.11.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
+    <p class="empty">Version 0.12.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
     <h2>Disclaimer</h2>
     <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
   </aside>
@@ -484,6 +486,17 @@ $('bfile').addEventListener('click',async()=>{const b=buildFile(),txt=JSON.strin
 const saveOpt=()=>{try{localStorage.setItem('poe2tree-opt',JSON.stringify({n:NAMES,c:COLOR}))}catch(e){}};
 $('optNames').addEventListener('change',e=>{NAMES=e.target.checked;saveOpt();draw()});
 $('optColor').addEventListener('change',e=>{COLOR=e.target.checked;saveOpt();draw()});
+$('bshort').addEventListener('click',async()=>{
+  const long=shareURL(),fallback='https://is.gd/create.php?url='+encodeURIComponent(long);
+  const show=(text,href,label)=>{const m=$('bmsg');m.textContent=text;if(href){const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener';a.style.color='var(--gold)';a.textContent=label;m.append(' ',a)}};
+  show('Shortening...');
+  try{const r=await fetch('https://is.gd/create.php?format=json&url='+encodeURIComponent(long),{mode:'cors'});const j=await r.json();
+    if(j&&j.shorturl){let copied=false;try{await navigator.clipboard.writeText(j.shorturl);copied=true}catch(e){}
+      show((copied?'Short link copied: ':'Short link: '),j.shorturl,j.shorturl);return}
+    if(j&&j.errormessage){show('is.gd said: '+j.errormessage+'. Your normal share link still works.');return}
+    throw 0}
+  catch(e){show('Your browser blocked the direct request.',fallback,'Open is.gd to get the short link')}
+});
 $('jr').addEventListener('change',e=>{JR=+e.target.value;try{localStorage.setItem('poe2tree-jr',e.target.value)}catch(_){}draw()});
 window.addEventListener('hashchange',()=>{if(location.hash.length>8)try{load(readCode(location.hash));msg('Loaded the tree from the link')}catch(e){}});
 $('chg').addEventListener('click',()=>{showCh=!showCh;$('chg').setAttribute('aria-pressed',showCh);$('chg').style.borderColor=showCh?'#c58cff':'';$('chg').style.color=showCh?'#c58cff':'';$('legend').classList.toggle('hide',!showCh);try{localStorage.setItem('poe2tree-ch',showCh?'1':'')}catch(e){}draw()});

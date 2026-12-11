@@ -15,6 +15,7 @@ Live version: https://burn1n9m4n.github.io/poe2-tree-viewer/
 - Hidden nodes stay hidden until you take the node that reveals them, for example Oracle's Unseen Path, Lessons in War's variants or the Oath of the Brotherhood chain
 - Search by node name or stat text. Hidden nodes still show up in results as locked, with what unlocks them
 - Stat totals and a list of allocated notables, with a copy button
+- Optional is.gd short links for sharing
 - Undo, saved builds (stored in the browser), and short share links and build codes (a compact binary format, a few hundred characters even for a multi-stage tree)
 - Export to a Build Planner `.build` file that the game can load and highlight on your in-game tree
 - Route preview and point cost when you hover a node, and a jewel radius overlay
@@ -74,6 +75,7 @@ GitHub Pages serves the `docs` folder from the `main` branch.
 | Jewel radius sizes (1000, 1150, 1300 and 1500, times the 1.2 tree distance multiplier) | [Path of Building Community (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), `src/Modules/Data.lua` and `src/Data/Misc.lua` | MIT, Copyright (c) 2016 David Gowor |
 | `.build` file format | GGG's [Build Planner developer docs](https://www.pathofexile.com/developer/docs/game) | GGG documentation |
 | Feature ideas: share links, route cost and the jewel radius overlay | [poe2db's passive tree](https://poe2db.tw/us/passive-skill-tree/) | Ideas only, no code or data taken |
+| Optional short links | [is.gd](https://is.gd/), only when you press Shorten link | is.gd's terms of use |
 | Fonts | Cinzel and Inter from [Google Fonts](https://fonts.google.com/) | SIL Open Font License |
 
 ## Changelog and releases
