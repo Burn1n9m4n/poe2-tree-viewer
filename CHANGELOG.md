@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [0.6.0] - 2026-12-11
+
+### Added
+- Search now finds hidden nodes too. They show as faint locked nodes with a dashed ring, and the result count shows how many are locked.
+- Tooltips on locked nodes say what unlocks them, for example "Locked: allocate Teachings of the Brotherhood" or "Locked: choose Redblade on Lessons in War".
+- Version number and a link to this changelog in the Credits section.
+
+## [0.5.0] - 2026-12-11
+
+### Added
+- Variant choices on pick-one nodes such as The Grand Heist, Lessons in War, Brew Concoction and Threads of Chaos. Shift-click an allocated node, or use Pick mode, to cycle options. Choices are saved in build codes and undo.
+- Hidden nodes stay hidden until you take the node or variant that reveals them, for example Oracle's The Unseen Path, the Lessons in War variants and the Oath of the Brotherhood chain. Removing the unlocking node refunds anything spent behind it.
+
+### Changed
+- "Attr mode" is now "Pick mode" and handles both attributes and variants.
+
+### Fixed
+- Lines no longer run from notables to mastery nodes. Masteries have no stats in 1.0 and are only the decorative emblem in the centre of a cluster.
+
+## [0.4.0] - 2026-12-11
+
+### Added
+- Credits and Disclaimer sections, and a credit line in the corner of the map.
+- MIT license for the code, with a NOTICE and README section stating that all Grinding Gear Games material remains their intellectual property.
+- Hosting on GitHub Pages.
+
+## [0.3.0] - 2026-12-10
+
+### Added
+- Class and ascendancy node overrides. Nodes near each class start swap to that class's version, for example Spell and Minion Damage for Witch or Weak Points for Shadow.
+- "1.0 changes" toggle that highlights nodes new in 1.0 (green) or changed since 0.5.5 (purple), with the old text in the tooltip.
+
+## [0.2.0] - 2026-12-10
+
+### Added
+- Official node icons and frames from the export, with unallocated, can-allocate and allocated states.
+- Saved builds, portable build codes and undo.
+- Attribute choices (Str, Dex, Int) on generic attribute nodes.
+
+## [0.1.0] - 2026-12-10
+
+### Added
+- First release: pan and zoom the full 1.0 tree, hover for stats, click to allocate the shortest path from your class start, search by name or stat, tree and ascendancy point counts, and stat totals.
+
+[0.6.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PoE2 1.0 passive tree</title>
-<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute and variant choices, hidden nodes that unlock when you take the node that reveals them, undo, saved builds and shareable build codes. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
+<meta name="claude:search" content="An interactive map of the Path of Exile 2 passive skill tree, drawn from the official tree export. You pan and zoom around the tree, hover nodes to read their stats, search by name or stat, and click to allocate a path from a chosen class and ascendancy, with official node icons and frames, an optional highlight of nodes new or changed in 1.0, a running point count, summed stats, attribute and variant choices, hidden nodes that unlock when you take the node that reveals them (search still finds them, marked as locked), undo, saved builds and shareable build codes. Dark gold-on-black look like an in-game planner or a PoB-style tree viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -101,6 +101,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <p class="empty">Official export from GGG, <a style="color:var(--gold)" href="https://github.com/grindinggear/poe2-skilltree-export">grindinggear/poe2-skilltree-export</a>, as of Dec 10 2026.</p>
     <h2>Credits</h2>
     <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
+    <p class="empty">Version 0.6.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
     <h2>Disclaimer</h2>
     <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
   </aside>
@@ -156,7 +157,9 @@ function paint(){
   }
   const minr=1.6/s,sprites=s>0.045&&ok(IMG.on)&&ok(IMG.off)&&ok(IMG.fr);
   for(let i=0;i<N.length;i++){
-    if(!vis(i)||hid(i))continue;const n=N[i],t=n[2];
+    if(!vis(i))continue;
+    if(hid(i)){if(hits.has(i))ghost(i,sprites);continue}
+    const n=N[i],t=n[2];
     let r=Math.max(R[t],minr*(t===1||t===2?1.6:1));
     const on=A.has(i)||B.has(i);
     if(sprites&&t!==5){
@@ -199,7 +202,8 @@ function paint(){
   for(let i=0;i<N.length;i++){
     const n=N[i],t=n[2];
     const show=(t===6&&s>0.012)||(t===5&&i===start)||(t===2&&s>0.035)||(t===1&&s>0.11)||(t===3&&s>0.18);
-    if(!show||!vis(i)||hid(i))continue;
+    if(!vis(i)||(hid(i)&&!(hits.has(i)&&s>0.04)))continue;
+    if(!show&&!(hid(i)&&hits.has(i)))continue;
     const X=n[0]*s+ox,Y=n[1]*s+oy+Math.max(R[t],1.6/s)*s+4;
     const big=t===5||t===6;
     ctx.font=(big?'600 13px Cinzel,serif':t===2?'600 12px Inter,sans-serif':'11px Inter,sans-serif');
@@ -208,10 +212,20 @@ function paint(){
   }
 }
 
+function ghost(i,sprites){
+  const n=N[i],t=n[2],r=Math.max(R[t],(1.6/s)*(t===1||t===2?1.6:1));
+  ctx.save();ctx.globalAlpha=0.35;
+  ctx.beginPath();ctx.arc(n[0],n[1],r,0,7);ctx.fillStyle='#1d2a2a';ctx.fill();
+  const ic=n[9];if(sprites&&ic>=0){const q=ICONS[ic],w=q[2]*1.5;ctx.beginPath();ctx.arc(n[0],n[1],w/2,0,7);ctx.clip();ctx.drawImage(IMG.off,q[0],q[1],q[2],q[3],n[0]-w/2,n[1]-w/2,w,w)}
+  ctx.restore();
+  ctx.beginPath();ctx.arc(n[0],n[1],r+Math.max(14,4/s),0,7);ctx.setLineDash([Math.max(14,5/s),Math.max(10,3.5/s)]);ctx.lineWidth=Math.max(6,2/s);ctx.strokeStyle='#4fd1c5';ctx.stroke();ctx.setLineDash([]);
+  if(i===hover){ctx.beginPath();ctx.arc(n[0],n[1],r+Math.max(24,7/s),0,7);ctx.lineWidth=Math.max(4,1.5/s);ctx.strokeStyle='#fff';ctx.stroke()}
+}
+function lockedBy(i){const u=N[i][11];if(Array.isArray(u))return 'choose '+vlabel(u[0],u[1])+' on '+N[u[0]][3];const a=N[u][5]?(ASC.find(x=>x[0]===N[u][5])||[,''])[1]:'';return 'allocate '+N[u][3]+(a?' ('+a+')':'')}
 function chRing(i,r){const c=CH[i];if(!showCh||!c||OVON.has(i)&&false)return;ctx.beginPath();ctx.arc(N[i][0],N[i][1],r+Math.max(12,3.5/s),0,7);ctx.lineWidth=Math.max(7,2.2/s);ctx.strokeStyle=c===1?'#5fd068':'#c58cff';ctx.stroke()}
 function pick(mx,my){
   const wx=(mx-ox)/s,wy=(my-oy)/s;let best=-1,bd=1e18;
-  for(let i=0;i<N.length;i++){if(hid(i))continue;const n=N[i];const dx=n[0]-wx,dy=n[1]-wy,d=dx*dx+dy*dy;
+  for(let i=0;i<N.length;i++){if(N[i][2]===4||(hid(i)&&!hits.has(i)))continue;const n=N[i];const dx=n[0]-wx,dy=n[1]-wy,d=dx*dx+dy*dy;
     const r=Math.max(R[n[2]],6/s)+4/s;if(d<r*r&&d<bd){bd=d;best=i}}
   return best;
 }
@@ -219,7 +233,7 @@ function tipShow(i,mx,my){
   if(i<0){tip.style.display='none';return}
   const n=N[i],kind=['Passive','Notable','Keystone','Jewel socket','Mastery','Class start','Ascendancy','Attribute'][n[2]];
   const asc=n[5]?(ASC.find(a=>a[0]===n[5])||[,n[5]])[1]:'';
-  tip.innerHTML='<h3>'+esc(n[3])+'</h3><div class="k">'+esc(kind+(asc?' · '+asc:'')+(OVON.has(i)?' · '+CLASSES[$('cls').value]+' version (base: '+BASE[i][0]+')':''))+'</div>'+(statsOf(i).length?statsOf(i).map(x=>'<p>'+esc(x)+'</p>').join(''):'<p style="color:#9b927e">No stats</p>')+(n[12]&&n[12].length?'<div style="margin-top:6px;color:#9b927e;font-size:12px">'+(has(i)?'Choice (shift-click or Pick mode to change):':'Choose one when allocated:')+'</div>'+n[12].map((v,j)=>{const on=has(i)&&(CHO.get(i)||0)===j;return '<p style="color:'+(on?'#e0b354':'#8f8a7c')+'">'+(on?'&#9656; ':'')+esc(vlabel(i,j))+(v[0]!==vlabel(i,j)||!v[1].length?'':': '+esc(v[1].slice(0,2).join('; ')))+'</p>'}).join(''):'')+(CH[i]===1?'<p style="color:#5fd068;margin-top:6px">New in 1.0</p>':CH[i]?'<p style="color:#c58cff;margin-top:6px">Changed since 0.5.5. Was: '+esc(CH[i][0])+(CH[i][1].length?' ('+esc(CH[i][1].join('; '))+')':'')+'</p>':'');
+  tip.innerHTML='<h3>'+esc(n[3])+'</h3><div class="k">'+esc(kind+(asc?' · '+asc:'')+(OVON.has(i)?' · '+CLASSES[$('cls').value]+' version (base: '+BASE[i][0]+')':''))+'</div>'+(statsOf(i).length?statsOf(i).map(x=>'<p>'+esc(x)+'</p>').join(''):'<p style="color:#9b927e">No stats</p>')+(hid(i)?'<p style="color:#4fd1c5;margin-top:6px">Locked: '+esc(lockedBy(i))+'</p>':'')+(n[12]&&n[12].length?'<div style="margin-top:6px;color:#9b927e;font-size:12px">'+(has(i)?'Choice (shift-click or Pick mode to change):':'Choose one when allocated:')+'</div>'+n[12].map((v,j)=>{const on=has(i)&&(CHO.get(i)||0)===j;return '<p style="color:'+(on?'#e0b354':'#8f8a7c')+'">'+(on?'&#9656; ':'')+esc(vlabel(i,j))+(v[0]!==vlabel(i,j)||!v[1].length?'':': '+esc(v[1].slice(0,2).join('; ')))+'</p>'}).join(''):'')+(CH[i]===1?'<p style="color:#5fd068;margin-top:6px">New in 1.0</p>':CH[i]?'<p style="color:#c58cff;margin-top:6px">Changed since 0.5.5. Was: '+esc(CH[i][0])+(CH[i][1].length?' ('+esc(CH[i][1].join('; '))+')':'')+'</p>':'');
   tip.style.display='block';
   const tw=tip.offsetWidth,th=tip.offsetHeight;
   tip.style.left=Math.min(mx+16,W-tw-8)+'px';tip.style.top=(my+16+th>H?my-th-12:my+16)+'px';
@@ -283,6 +297,7 @@ function update(){
   $('st').innerHTML=rows.length?rows.map(r=>'<li>'+esc(r)+'</li>').join(''):'<li class="empty">Allocate nodes to see totals.</li>';
   const at=all.filter(i=>N[i][2]===7);const cnt={Strength:0,Dexterity:0,Intelligence:0};at.forEach(i=>cnt[ATTR.get(i)||'Strength']++);
   $('attrs').textContent=at.length?at.length+' nodes: '+cnt.Strength+' Str, '+cnt.Dexterity+' Dex, '+cnt.Intelligence+' Int (+'+(cnt.Strength*5)+' / +'+(cnt.Dexterity*5)+' / +'+(cnt.Intelligence*5)+')':'No attribute nodes allocated.';
+  if(typeof hitLabel==='function')hitLabel();
   try{localStorage.setItem('poe2tree-v2',JSON.stringify(ser()))}catch(e){}
   draw();
 }
@@ -332,8 +347,13 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&
 $('mode').addEventListener('click',()=>{attrMode=!attrMode;$('mode').setAttribute('aria-pressed',attrMode);$('mode').style.borderColor=attrMode?'#e0b354':'';$('mode').style.color=attrMode?'#e0b354':''});
 function search(){
   const q=$('q').value.trim().toLowerCase();hits=new Set();hitList=[];hitI=0;
-  if(q.length>=2)N.forEach((n,i)=>{if(!hid(i)&&(n[3].toLowerCase().includes(q)||n[4].some(x=>x.toLowerCase().includes(q)))){hits.add(i);hitList.push(i)}});
-  $('hits').textContent=q.length>=2?hitList.length+' found'+(hitList.length?', Enter to jump':''):'';draw();
+  if(q.length>=2)N.forEach((n,i)=>{if(n[2]!==4&&n[3]&&(n[3].toLowerCase().includes(q)||n[4].some(x=>x.toLowerCase().includes(q)))){hits.add(i);hitList.push(i)}});
+  hitLabel();draw();
+}
+function hitLabel(){
+  const q=$('q').value.trim();if(q.length<2){$('hits').textContent='';return}
+  const lk=hitList.filter(hid).length;
+  $('hits').textContent=hitList.length+' found'+(lk?' ('+lk+' locked)':'')+(hitList.length?', Enter to jump':'');
 }
 $('q').addEventListener('input',search);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&hitList.length){center(hitList[hitI%hitList.length],Math.max(s,0.2));hitI++}});

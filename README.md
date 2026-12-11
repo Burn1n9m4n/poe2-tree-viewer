@@ -13,7 +13,7 @@ Live version: https://burn1n9m4n.github.io/poe2-tree-viewer/
 - Class-specific node overrides. For example, Witch gets Spell and Minion Damage nodes and Shadow gets Weak Points, and the right versions show automatically for the class you pick
 - Attribute choices (Str, Dex, Int) on generic attribute nodes, and variant choices on pick-one nodes such as The Grand Heist or Lessons in War
 - Hidden nodes stay hidden until you take the node that reveals them, for example Oracle's Unseen Path, Lessons in War's variants or the Oath of the Brotherhood chain
-- Search by node name or stat text
+- Search by node name or stat text. Hidden nodes still show up in results as locked, with what unlocks them
 - Stat totals and a list of allocated notables, with a copy button
 - Undo, saved builds (stored in the browser), and portable build codes for sharing
 - An optional highlight of every node that is new or changed since 0.5.5, with the old text in the tooltip
@@ -56,6 +56,10 @@ GitHub Pages serves the `docs` folder from the `main` branch.
 - Keyword tooltips such as Stolen Sight or Darkness aren't in the export, so the page can't show what they do.
 - No Path of Building export.
 - The frame sprite coordinates are written into `index.html`. If GGG changes `assets/frame.json`, they need to be regenerated.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 
