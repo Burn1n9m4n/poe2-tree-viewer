@@ -69,6 +69,7 @@ aside h2:first-child{margin-top:0}
 aside ul{list-style:none;margin:0;padding:0}
 aside li{padding:3px 0;border-bottom:1px solid #221f19;font-size:13.5px}
 aside li span{color:var(--dim)}
+aside .src li{font-size:13px;color:var(--dim);line-height:1.4;padding:4px 0}aside .src li span{color:var(--ink)}
 aside .empty{color:var(--dim);font-size:13.5px}
 .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .hide{display:none}
@@ -102,11 +103,18 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <h2>Stat totals</h2>
     <ul id="st"><li class="empty">Allocate nodes to see totals.</li></ul>
     <div class="row"><button id="copy">Copy summary</button><span id="cmsg" class="empty"></span></div>
-    <h2>Source</h2>
-    <p class="empty">Official export from GGG, <a style="color:var(--gold)" href="https://github.com/grindinggear/poe2-skilltree-export">grindinggear/poe2-skilltree-export</a>, as of Dec 10 2026. Keyword definitions from the <a style="color:var(--gold)" href="https://github.com/repoe-fork/poe2">RePoE</a> export of the game files (0.5.5 data for now).</p>
+    <h2>Sources</h2>
+    <ul class="src">
+      <li><span>Tree data and node art:</span> Grinding Gear Games' official <a style="color:var(--gold)" href="https://github.com/grindinggear/poe2-skilltree-export">poe2-skilltree-export</a> (1.0, Dec 10 2026)</li>
+      <li><span>Keyword definitions:</span> the <a style="color:var(--gold)" href="https://github.com/repoe-fork/poe2">RePoE</a> export of the game files (0.5.5 data for now)</li>
+      <li><span>Jewel radius sizes:</span> <a style="color:var(--gold)" href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2">Path of Building Community (PoE2)</a> data</li>
+      <li><span>.build file format:</span> GGG's <a style="color:var(--gold)" href="https://www.pathofexile.com/developer/docs/game">Build Planner developer docs</a></li>
+      <li><span>Feature ideas:</span> share links, route cost and the jewel radius overlay were inspired by <a style="color:var(--gold)" href="https://poe2db.tw/us/passive-skill-tree/">poe2db's passive tree</a></li>
+      <li><span>Fonts:</span> Cinzel and Inter from Google Fonts (SIL Open Font License)</li>
+    </ul>
     <h2>Credits</h2>
     <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
-    <p class="empty">Version 0.8.0. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
+    <p class="empty">Version 0.8.1. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
     <h2>Disclaimer</h2>
     <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
   </aside>

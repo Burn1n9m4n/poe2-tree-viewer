@@ -36,7 +36,8 @@ limitation:
     poe2-skilltree-export data)
   - All node icons, frames and other artwork (docs/skills.webp,
     docs/skills-disabled.webp, docs/frame.webp)
-  - Node names, stat text and flavour text
+  - Node names, stat text, flavour text and keyword definitions (keyword
+    text in docs/tree.json is taken from the game files via RePoE)
 
 All of the above is the intellectual property of Grinding Gear Games Ltd. and
 is used here only for a non-commercial, fan-made tool. See NOTICE.

@@ -63,6 +63,17 @@ GitHub Pages serves the `docs` folder from the `main` branch.
 - No Path of Building export.
 - The frame sprite coordinates are written into `index.html`. If GGG changes `assets/frame.json`, they need to be regenerated.
 
+## Data sources and acknowledgements
+
+| What | Source | License or terms |
+| --- | --- | --- |
+| Passive tree data and node art | Grinding Gear Games' official [poe2-skilltree-export](https://github.com/grindinggear/poe2-skilltree-export) | Published by GGG for tool developers. All of it remains GGG's intellectual property |
+| Keyword definitions | [RePoE](https://github.com/repoe-fork/poe2) export of the game files (`data/keywords.json`) | RePoE's code is MIT licensed. The keyword text itself is GGG's |
+| Jewel radius sizes (1000, 1150, 1300 and 1500, times the 1.2 tree distance multiplier) | [Path of Building Community (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), `src/Modules/Data.lua` and `src/Data/Misc.lua` | MIT, Copyright (c) 2016 David Gowor |
+| `.build` file format | GGG's [Build Planner developer docs](https://www.pathofexile.com/developer/docs/game) | GGG documentation |
+| Feature ideas: share links, route cost and the jewel radius overlay | [poe2db's passive tree](https://poe2db.tw/us/passive-skill-tree/) | Ideas only, no code or data taken |
+| Fonts | Cinzel and Inter from [Google Fonts](https://fonts.google.com/) | SIL Open Font License |
+
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).

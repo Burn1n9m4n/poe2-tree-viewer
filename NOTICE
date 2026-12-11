@@ -11,5 +11,22 @@ Gear Games Ltd. All rights in that material remain with Grinding Gear Games.
 The tree data and sprite sheets come from Grinding Gear Games' public
 export: https://github.com/grindinggear/poe2-skilltree-export
 
+Keyword definitions in docs/tree.json come from the RePoE export of the
+game files (https://github.com/repoe-fork/poe2). The text is Grinding Gear
+Games' intellectual property. RePoE's code is MIT licensed.
+
+Jewel radius sizes come from Path of Building Community (PoE2),
+https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2,
+MIT License, Copyright (c) 2016 David Gowor.
+
+The .build export follows GGG's Build Planner format, documented at
+https://www.pathofexile.com/developer/docs/game
+
+Some features (share links, route cost, the jewel radius overlay) were
+inspired by poe2db's passive tree, https://poe2db.tw/us/passive-skill-tree/
+No code or data was taken from it.
+
+Fonts: Cinzel and Inter, from Google Fonts, under the SIL Open Font License.
+
 If you represent Grinding Gear Games and would like any material removed,
 please open an issue on this repository and it will be taken down promptly.

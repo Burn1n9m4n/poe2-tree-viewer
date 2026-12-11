@@ -2,6 +2,11 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.8.1] - 2026-12-11
+
+### Changed
+- Fuller credits: a Sources list on the page and a data sources table in the README for the tree export, keyword definitions, jewel radius sizes, the .build format, feature inspiration and fonts. NOTICE and LICENSE updated to match.
+
 ## [0.8.0] - 2026-12-11
 
 ### Added
@@ -63,4 +68,4 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Added
 - First release: pan and zoom the full 1.0 tree, hover for stats, click to allocate the shortest path from your class start, search by name or stat, tree and ascendancy point counts, and stat totals.
 
-[0.8.0]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md
+[0.8.1]: https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md
