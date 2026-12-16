@@ -156,7 +156,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
     </ul>
     <h2>Credits</h2>
     <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
-    <p class="empty">Version 0.14.1. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
+    <p class="empty">Version 0.14.2. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
     <h2>Disclaimer</h2>
     <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
   </aside>
@@ -450,11 +450,14 @@ function loadRaw(o){
 function load(o){snap();loadRaw(o)}
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))),dec=s=>{s=s.trim().replace(/^#/,'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))))};
 const enc64u=o=>enc(o).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-/* Compact build code (format 4): bytes = varints, base64url.
-   header: 4, class index, asc id, stage count, current stage
-   per stage: name (empty = "Act N"), level (0 = blank), then four id sets as changes vs the previous stage:
-   tree added, tree removed, ascendancy added, ascendancy removed. Sets are sorted and delta-encoded.
-   then global: Str attribute nodes, Int attribute nodes (others are Dex), variant choices. */
+/* Compact build code (formats 5 and 6): bytes = varints, base64url.
+   header: format (6 when the build has gems, else 5), class index, asc id, stage count, current stage
+   per stage: name (empty = "Act N"), level (0 = blank), then six id sets as changes vs the previous stage:
+   tree added, tree removed, ascendancy added, ascendancy removed, Set 1 added, Set 1 removed,
+   Set 2 added, Set 2 removed. Sets are sorted and delta-encoded. Class and ascendancy start nodes are left out.
+   then global: Str attribute nodes, Int attribute nodes (others are Dex), variant choices.
+   format 6 only: gem id table, each stage's skills (id, weapon set, supports), gemcutting priority lists.
+   unpackBuild still reads formats 4 and 5, and readCode reads the older base64 JSON links. */
 function packBuild(o){
   const out=[],u=v=>{v=Math.max(0,Math.floor(v));while(v>=128){out.push((v&127)|128);v=Math.floor(v/128)}out.push(v)};
   const str=s=>{const b=new TextEncoder().encode(s||'');u(b.length);b.forEach(x=>out.push(x))};
@@ -710,9 +713,9 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*0.001
 </script>
 <script>
 /* Visit counts with GoatCounter (https://www.goatcounter.com): no cookies and no personal data.
-   Runs only on the GitHub Pages site. The #build part of share links is never sent. */
+   Runs only on the live GitHub Pages site, not on staging. The #build part of share links is never sent. */
 const GC_SITE='https://burn1n9m4n.goatcounter.com/count';
-if(location.hostname==='burn1n9m4n.github.io'){const s=document.createElement('script');s.async=true;s.dataset.goatcounter=GC_SITE;s.src='https://gc.zgo.at/count.js';
+if(location.hostname==='burn1n9m4n.github.io'&&!location.pathname.includes('/staging/')){const s=document.createElement('script');s.async=true;s.dataset.goatcounter=GC_SITE;s.src='https://gc.zgo.at/count.js';
   s.onload=()=>{if(location.hash.length>2)gcEvent('opened-shared-build')};document.head.appendChild(s)}
 function gcEvent(n){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:n,title:n,event:true})}catch(e){}}
 </script>
