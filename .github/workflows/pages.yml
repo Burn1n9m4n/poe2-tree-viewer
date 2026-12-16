@@ -45,7 +45,7 @@ jobs:
             mkdir -p _site/staging
             cp -r dev/docs/. _site/staging/
             sha=$(git -C dev rev-parse --short HEAD)
-            when=$(git -C dev log -1 --format=%cd --date=format:'%Y-%m-%d %H:%M')
+            when=$(TZ=UTC git -C dev log -1 --format=%cd --date=format-local:'%Y-%m-%d %H:%M')
             # Keep staging out of search results and mark it clearly as a test build.
             sed -i 's#<head>#<head>\n<meta name="robots" content="noindex">#' _site/staging/index.html
             banner="<div id=\"stagingBanner\" style=\"position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9999;background:#b45309;color:#fff;font:600 12px Inter,sans-serif;padding:3px 12px;border-radius:0 0 6px 6px;pointer-events:none\">STAGING: dev @ ${sha} (${when} UTC)</div>"
