@@ -92,6 +92,10 @@ Changes go through a `dev` branch and a staging site before they reach the live 
 3. Check the change on staging.
 4. Open a pull request from `dev` into `main`. Merging it updates the live site. If the merge adds a new version to `CHANGELOG.md`, a release is created too.
 
+Outside contributions follow the same path: pull requests go to `dev`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Every pull request runs `tests/smoke_test.py` (`.github/workflows/pr-check.yml`), which loads the site in a headless browser and checks that it loads without errors, that saved share links of each format still open with the right point counts on every stage, and that the `.build` export works.
+
 `.github/workflows/pages.yml` builds both sites (production from `main`, staging from `dev`). `.github/workflows/staging.yml` starts that build when `dev` changes.
 
 ## Changelog and releases
