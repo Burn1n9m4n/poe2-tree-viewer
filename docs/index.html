@@ -78,6 +78,9 @@ aside .empty{color:var(--dim);font-size:13.5px}
 #sidetabs button[aria-selected="true"]{color:var(--gold);border-bottom-color:var(--gold);background:#1d1a15}
 #sidetabs button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 #bmsg:empty{display:none}
+aside textarea.note{width:100%;min-height:72px;font:14px/1.4 Inter,sans-serif;color:var(--ink);background:#1f1c17;border:1px solid #3a342a;border-radius:8px;padding:8px;resize:vertical}
+aside textarea.note:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+aside .count{font-size:12px;color:var(--dim);text-align:right;margin-top:2px}
 .gem{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:6px 0;background:#13110e}
 .gh{display:flex;align-items:center;gap:6px}.gh b{flex:1;font-weight:600;font-size:14.5px}
 .gem select,.gem input,.gp input{min-height:32px;font-size:14px;padding:0 6px}
@@ -121,6 +124,9 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <div id="sidetabs" role="tablist" aria-label="Sidebar sections"><button role="tab" id="tab-summary" aria-controls="panel-summary" aria-selected="false" tabindex="-1">Summary</button><button role="tab" id="tab-gems" aria-controls="panel-gems" aria-selected="false" tabindex="-1">Gems</button><button role="tab" id="tab-builds" aria-controls="panel-builds" aria-selected="false" tabindex="-1">Builds</button><button role="tab" id="tab-view" aria-controls="panel-view" aria-selected="false" tabindex="-1">View</button><button role="tab" id="tab-about" aria-controls="panel-about" aria-selected="false" tabindex="-1">About</button></div>
     <p id="bmsg" class="empty" style="margin:0 0 6px;min-height:1.2em"></p>
     <section id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" hidden>
+      <h2>Build description</h2>
+      <textarea id="bdesc" class="note" rows="3" maxlength="2000" placeholder="What the build is, how it plays, links to guides…" aria-label="Build description"></textarea>
+      <div class="count" id="bdescn"></div>
       <h2>Attributes</h2>
       <p class="empty" style="margin:0" id="attrs">No attribute nodes allocated.</p>
       <div class="row"><button data-all="Strength">All Str</button><button data-all="Dexterity">All Dex</button><button data-all="Intelligence">All Int</button></div>
@@ -135,7 +141,11 @@ aside .empty{color:var(--dim);font-size:13.5px}
       <div id="gems"></div>
       <div class="row" style="margin-top:4px"><input id="gadd" list="dlSkill" placeholder="Add a skill gem" aria-label="Add a skill gem" style="flex:1"></div>
       <p class="empty" style="margin:4px 0 0">Gems belong to the current stage. New stages start with a copy.</p>
-      <h2>Gemcutting priority</h2>
+      <h2>Stage notes <span id="snst" class="empty" style="font:400 13px Inter,sans-serif"></span></h2>
+      <textarea id="snote" class="note" rows="2" maxlength="1000" placeholder="Optional: what to do in this stage, gear to look for, swaps…" aria-label="Notes for this stage"></textarea>
+      <div class="count" id="snoten"></div>
+      <h2>Gemcutting priority <span id="gpst" class="empty" style="font:400 13px Inter,sans-serif"></span></h2>
+      <label class="tg"><input type="checkbox" id="gpshared"> Same priority for every stage</label>
       <div class="gp"><b style="font-size:14px">Skills</b><ol id="gps"></ol><b style="font-size:14px">Supports</b><ol id="gpu"></ol>
       <div class="row" style="margin-top:4px"><input id="gpadd" list="dlAll" placeholder="Add a gem" aria-label="Add a gem to the priority list" style="flex:1"><button id="gpfill" title="Add every gem used in any stage, in order of first use">Fill from gems</button></div></div>
       <datalist id="dlSkill"></datalist><datalist id="dlSup"></datalist><datalist id="dlAll"></datalist>
@@ -188,7 +198,7 @@ const STORAGE_PREFIX=location.pathname.includes('/staging/')?'poe2tree-staging-'
 const cv=$('c'),ctx=cv.getContext('2d'),tip=$('tip');
 let KW={},CH={},showCh=false,N=[],E=[],ADJ=[],ASC=[],CLASSES=[],OV={},BASE=[],OVON=new Set();
 let s=0.03,ox=0,oy=0,W=0,H=0,dpr=1;
-let WS=[new Set(),new Set()],WM=0,ST=[{n:'Act 1',l:'',d:null,g:[]}],cur=0,PR={s:[],u:[]},GEMS=[],GID=new Map(),PREV=null,NAMES=true,COLOR=false,JR=0,HP=new Set(),CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
+let WS=[new Set(),new Set()],WM=0,ST=[{n:'Act 1',l:'',d:null,g:[],P:{s:[],u:[]},c:''}],cur=0,DESC='',PSHARED=false,PG={s:[],u:[]},GEMS=[],GID=new Map(),PREV=null,NAMES=true,COLOR=false,JR=0,HP=new Set(),CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
 const AC={Strength:'#c0533f',Dexterity:'#4f9a4a',Intelligence:'#4a73c0'};
 let start=-1,ascId='',ascStart=-1,A=new Set(),B=new Set(),hits=new Set(),hitList=[],hitI=0,hover=-1;
 const R=[38,57,82,57,30,95,34,38];
@@ -423,7 +433,7 @@ function setAsc(id,keep){
 let lastAttr='Dexterity';
 function stageData(){return {W1:[...WS[0]].map(i=>N[i][8]),W2:[...WS[1]].map(i=>N[i][8]),A:[...A].map(i=>N[i][8]),B:[...B].map(i=>N[i][8]),T:[...ATTR].map(([i,v])=>[N[i][8],v[0]]),V:[...CHO].map(([i,v])=>[N[i][8],v])}}
 function flush(){ST[cur].d=stageData()}
-function ser(){flush();return {v:3,c:CLASSES[$('cls').value],a:ascId,cur,S:ST.map(s=>Object.assign({n:s.n,l:s.l},s.d,{g:s.g||[]})),P:PR}}
+function ser(){flush();return {v:3,c:CLASSES[$('cls').value],a:ascId,cur,D:DESC,PS:PSHARED,PG:PSHARED?PG:undefined,S:ST.map(s=>Object.assign({n:s.n,l:s.l},s.d,{g:s.g||[],P:s.P,c:s.c||''}))}}
 function applyStage(o){
   const m=x=>ID.get(x);A=new Set((o.A||[]).map(m).filter(x=>x!==undefined));B=new Set((o.B||[]).map(m).filter(x=>x!==undefined));
   CHO=new Map();for(const [id,v] of o.V||[]){const i=m(id);if(i!==undefined)CHO.set(i,v)}
@@ -454,36 +464,40 @@ function stageDiff(){const el=$('stDiff');if(!el)return;if(!PREV){el.textContent
   el.innerHTML='vs '+esc(ST[cur-1].n)+': <b>+'+add+' new</b>'+(rem?', <i>'+rem+' refunded</i>':'')}
 function switchStage(k){if(k===cur)return;flush();cur=k;applyStage(ST[k].d);setPrev();renderStages();update()}
 function addStage(){snap();flush();const nm=(ST[cur].n.match(/^Act (\d+)$/)?'Act '+(+ST[cur].n.slice(4)+1):'Stage '+(ST.length+1));
-  ST.splice(cur+1,0,{n:nm,l:'',d:JSON.parse(JSON.stringify(ST[cur].d)),g:JSON.parse(JSON.stringify(ST[cur].g||[]))});cur++;setPrev();renderStages();update()}
+  ST.splice(cur+1,0,{n:nm,l:'',d:JSON.parse(JSON.stringify(ST[cur].d)),g:JSON.parse(JSON.stringify(ST[cur].g||[])),P:cleanP(ST[cur].P),c:''});cur++;setPrev();renderStages();update()}
 function delStage(){if(ST.length<2)return;snap();ST.splice(cur,1);cur=Math.max(0,cur-1);applyStage(ST[cur].d);setPrev();renderStages();update()}
 function renameStage(k,btn){const inp=document.createElement('input');inp.className='ren';inp.value=ST[k].n;inp.maxLength=24;btn.replaceWith(inp);inp.focus();inp.select();
-  const done=ok=>{if(ok&&inp.value.trim())ST[k].n=inp.value.trim();renderStages();update()};
+  const done=ok=>{if(ok&&inp.value.trim())ST[k].n=inp.value.trim().replace(/\s*\|\s*/g,' / ');renderStages();update()};
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')done(true);if(e.key==='Escape')done(false)});inp.addEventListener('blur',()=>done(true))}
 function loadRaw(o){
   const ci=CLASSES.indexOf(o.c);if(ci<0||!ASC.some(a=>a[0]===o.a))throw 0;
   $('cls').value=ci;setClass(ci,true);setAsc(o.a,true);
-  if(o.v===3&&Array.isArray(o.S)&&o.S.length){ST=o.S.map((s,k)=>({n:String(s.n||('Stage '+(k+1))).slice(0,24),l:s.l||'',d:{A:s.A||[],B:s.B||[],W1:s.W1||[],W2:s.W2||[],T:s.T||[],V:s.V||[]},g:cleanG(s.g)}));cur=Math.min(Math.max(0,o.cur|0),ST.length-1)}
-  else{ST=[{n:'Act 1',l:'',d:{A:o.A||[],B:o.B||[],T:o.T||[],V:o.V||[]},g:cleanG(o.g)}];cur=0}
-  PR={s:(o.P&&o.P.s||[]).filter(x=>typeof x==='string'),u:(o.P&&o.P.u||[]).filter(x=>typeof x==='string')};
+  if(o.v===3&&Array.isArray(o.S)&&o.S.length){ST=o.S.map((s,k)=>({n:String(s.n||('Stage '+(k+1))).slice(0,24),l:s.l||'',d:{A:s.A||[],B:s.B||[],W1:s.W1||[],W2:s.W2||[],T:s.T||[],V:s.V||[]},g:cleanG(s.g),P:cleanP(s.P||o.P),c:cleanNote(s.c,1000)}));cur=Math.min(Math.max(0,o.cur|0),ST.length-1)}
+  else{ST=[{n:'Act 1',l:'',d:{A:o.A||[],B:o.B||[],T:o.T||[],V:o.V||[]},g:cleanG(o.g),P:cleanP(o.P),c:''}];cur=0}
+  DESC=cleanNote(o.D,2000);$('bdesc').value=DESC;
+  const legacy=!!o.P&&!(o.S||[]).some(x=>x&&x.P);PSHARED=!!o.PS||legacy;PG=cleanP(o.PG||o.P);
   applyStage(ST[cur].d);setPrev();renderStages();update();
 }
 function load(o){snap();loadRaw(o)}
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))),dec=s=>{s=s.trim().replace(/^#/,'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))))};
 const enc64u=o=>enc(o).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-/* Compact build code (formats 5 and 6): bytes = varints, base64url.
-   header: format (6 when the build has gems, else 5), class index, asc id, stage count, current stage
-   per stage: name (empty = "Act N"), level (0 = blank), then six id sets as changes vs the previous stage:
+/* Compact build code (formats 5 and 7): bytes = varints, base64url.
+   header: format (7 when the build has gems, priorities, or notes, else 5), class index, asc id, stage count, current stage
+   per stage: name (empty = "Act N"), level (0 = blank), then eight id sets as changes vs the previous stage:
    tree added, tree removed, ascendancy added, ascendancy removed, Set 1 added, Set 1 removed,
    Set 2 added, Set 2 removed. Sets are sorted and delta-encoded. Class and ascendancy start nodes are left out.
    then global: Str attribute nodes, Int attribute nodes (others are Dex), variant choices.
-   format 6 only: gem id table, each stage's skills (id, weapon set, supports), gemcutting priority lists.
-   unpackBuild still reads formats 4 and 5, and readCode reads the older base64 JSON links. */
+   format 6: gem id table, each stage's skills (id, weapon set, supports), one gemcutting priority list.
+   format 7 (written when there are gems, priorities, or notes): like 6, then a shared-priority flag, priority lists
+   (one shared, or one per stage), the build description, and each stage's note.
+   unpackBuild still reads formats 4, 5, and 6, and readCode reads the older base64 JSON links. */
 function packBuild(o){
   const out=[],u=v=>{v=Math.max(0,Math.floor(v));while(v>=128){out.push((v&127)|128);v=Math.floor(v/128)}out.push(v)};
   const str=s=>{const b=new TextEncoder().encode(s||'');u(b.length);b.forEach(x=>out.push(x))};
   const set=a=>{const s=[...new Set(a)].sort((x,y)=>x-y);u(s.length);let p=0;for(const x of s){u(x-p);p=x}};
   const skip=new Set(N.filter(n=>n[2]===5||n[2]===6).map(n=>n[8]));
-  const gems=o.S.some(x=>x.g&&x.g.length)||(o.P&&(o.P.s.length||o.P.u.length));u(gems?6:5);u(CLASSES.indexOf(o.c));str(o.a);u(o.S.length);u(o.cur||0);
+  const SP=k=>o.PS?(o.PG||{s:[],u:[]}):(o.S[k].P||{s:[],u:[]}),hasP=P=>P.s.length||P.u.length;
+  const rich=o.S.some((x,k)=>(x.g&&x.g.length)||hasP(SP(k))||x.c)||!!o.D||!!o.PS;u(rich?7:5);u(CLASSES.indexOf(o.c));str(o.a);u(o.S.length);u(o.cur||0);
   let pa=new Set(),pb=new Set(),pw=[new Set(),new Set()];const Tm=new Map(),Vm=new Map();
   o.S.forEach((s,k)=>{
     str(s.n===('Act '+(k+1))?'':s.n);u(+s.l||0);
@@ -495,12 +509,15 @@ function packBuild(o){
   });
   set([...Tm].filter(e=>e[1]==='S').map(e=>e[0]));set([...Tm].filter(e=>e[1]==='I').map(e=>e[0]));
   const vs=[...Vm].sort((x,y)=>x[0]-y[0]);u(vs.length);let p=0;for(const [id,v] of vs){u(id-p);u(v);p=id}
-  if(gems){/* format 6 gem block: id table, then per stage skills (id, weapon set, supports), then priority lists */
+  if(rich){/* format 7 block: id table, each stage's skills (id, weapon set, supports), shared-priority flag,
+     gemcutting priority (one list, or one per stage), build description, then each stage's note */
     const tab=[],ti=new Map(),T=id=>{if(!ti.has(id)){ti.set(id,tab.length);tab.push(id)}return ti.get(id)};
-    o.S.forEach(x=>(x.g||[]).forEach(g=>{T(g.id);g.s.forEach(T)}));o.P.s.forEach(T);o.P.u.forEach(T);
+    o.S.forEach((x,k)=>{(x.g||[]).forEach(g=>{T(g.id);g.s.forEach(T)});const P=SP(k);P.s.forEach(T);P.u.forEach(T)});
     u(tab.length);for(const id of tab){const m=id.match(/^(Gems?)\/(SkillGem|SupportGem)?(.*)$/);if(m){u((m[1]==='Gems'?1:0)|((m[2]==='SkillGem'?0:m[2]==='SupportGem'?1:2)<<1));str(m[3])}else{u(7);str(id)}}
     o.S.forEach(x=>{const G=x.g||[];u(G.length);for(const g of G){u(ti.get(g.id));u(g.w||0);u(g.s.length);g.s.forEach(v=>u(ti.get(v)))}});
-    u(o.P.s.length);o.P.s.forEach(v=>u(ti.get(v)));u(o.P.u.length);o.P.u.forEach(v=>u(ti.get(v)))}
+    const plist=P=>{u(P.s.length);P.s.forEach(v=>u(ti.get(v)));u(P.u.length);P.u.forEach(v=>u(ti.get(v)))};
+    u(o.PS?1:0);if(o.PS)plist(SP(0));else o.S.forEach((x,k)=>plist(SP(k)));
+    str(o.D||'');o.S.forEach(x=>str(x.c||''))}
   let bin='';out.forEach(x=>bin+=String.fromCharCode(x));
   return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
@@ -510,7 +527,7 @@ function unpackBuild(s){
   const u=()=>{let v=0,m=1,c;do{if(i>=by.length)throw 0;c=by[i++];v+=(c&127)*m;m*=128}while(c&128);return v};
   const str=()=>{const n=u(),r=new TextDecoder().decode(by.slice(i,i+n));i+=n;return r};
   const set=()=>{const n=u(),r=[];let p=0;for(let k=0;k<n;k++){p+=u();r.push(p)}return r};
-  const ver=u();if(ver<4||ver>6)throw 0;const c=CLASSES[u()],a=str(),cnt=u(),cur=u();
+  const ver=u();if(ver<4||ver>7)throw 0;const c=CLASSES[u()],a=str(),cnt=u(),cur=u();
   const S=[];let pa=new Set(),pb=new Set(),pw=[new Set(),new Set()];
   for(let k=0;k<cnt;k++){const n=str()||('Act '+(k+1)),l=u()||'';
     const aa=set(),ar=new Set(set()),ba=set(),br=new Set(set());
@@ -518,16 +535,18 @@ function unpackBuild(s){
     const st={n,l,A:[...pa],B:[...pb]};if(ver>=5)for(let k=0;k<2;k++){const wa=set(),wr=new Set(set());pw[k]=new Set([...[...pw[k]].filter(x=>!wr.has(x)),...wa]);st['W'+(k+1)]=[...pw[k]]}
     S.push(st)}
   const Ts=new Set(set()),Ti=new Set(set());const V=[];const vn=u();let p=0;for(let k=0;k<vn;k++){p+=u();V.push([p,u()])}
-  let P={s:[],u:[]};
+  let P,PS=false,PG,D='';
   if(ver>=6){const tab=[];const tn=u();for(let k=0;k<tn;k++){const f=u(),t=str();tab.push(f===7?t:(f&1?'Gems/':'Gem/')+['SkillGem','SupportGem',''][f>>1]+t)}
     const g=k=>tab[k];S.forEach(st=>{const n=u();st.g=[];for(let k=0;k<n;k++){const id=g(u()),w=u(),sn=u(),sp=[];for(let j=0;j<sn;j++)sp.push(g(u()));st.g.push({id,w,s:sp})}});
-    const ps=u();for(let k=0;k<ps;k++)P.s.push(g(u()));const pu=u();for(let k=0;k<pu;k++)P.u.push(g(u()))}
+    const plist=()=>{const L={s:[],u:[]};const ps=u();for(let k=0;k<ps;k++)L.s.push(g(u()));const pu=u();for(let k=0;k<pu;k++)L.u.push(g(u()));return L};
+    if(ver===6)P=plist();/* format 6 had one build-wide list */
+    else{PS=u()===1;if(PS)PG=plist();else S.forEach(st=>{st.P=plist()});D=str();S.forEach(st=>{st.c=str()})}}
   const order=ids=>{const want=new Set(ids.map(x=>ID.get(x)).filter(x=>x!==undefined));const st=N.findIndex(n=>n[2]===5&&n[7].includes(CLASSES.indexOf(c)));
     const seen=new Set([st]),q=[st],res=[];for(let h=0;h<q.length;h++)for(const v of ADJ[q[h]])if(want.has(v)&&!seen.has(v)){seen.add(v);q.push(v);res.push(N[v][8])}
     for(const x of ids)if(!res.includes(x))res.push(x);return res};
   S.forEach(st=>{st.A=order(st.A);st.T=[...st.A,...(st.W1||[]),...(st.W2||[])].filter(id=>{const x=ID.get(id);return x!==undefined&&N[x][2]===7}).map(id=>[id,Ts.has(id)?'S':Ti.has(id)?'I':'D']);
     const bs=new Set(st.B),as=new Set(st.A);st.V=V.filter(([id])=>bs.has(id)||as.has(id))});
-  return {v:3,c,a,cur:Math.min(cur,cnt-1),S,P};
+  return {v:3,c,a,cur:Math.min(cur,cnt-1),S,P,PS,PG,D};
 }
 function readCode(s){s=s.trim().replace(/^#/,'');if(/^ey/.test(s))return dec(s);return unpackBuild(s)}
 function shareURL(){return location.href.split('#')[0]+'#'+packBuild(ser())}
@@ -545,7 +564,7 @@ function buildFile(){
       for(const id of [...s.d.A,...s.d.B])ent2(id,0);for(const id of s.d.W1||[])ent2(id,1);for(const id of s.d.W2||[])ent2(id,2)});
     ps=[...info.values()].sort((a,b)=>a.f-b.f).map(e=>{const n=N[e.i],o={id:n[13],...(e.w?{weapon_set:e.w}:{}),level_interval:[e.f===0?1:L[e.f-1]+1,e.l===ST.length-1?100:L[e.l]]};
       if(n[2]===7&&e.t)o.additional_text='Choose '+e.t;else if(n[12]&&n[12].length)o.additional_text='Choose '+vlabel(e.i,e.v||0);return o});}
-  const out={name:nm,link:shareURL(),description:'Made with the PoE2 passive tree viewer by Burn1n9m4n'+(ST.length>1?'. Stages: '+ST.map(s=>s.n).join(', '):'')+gemPriorityText(),ascendancy:ascId,passives:ps};
+  const out={name:nm,link:shareURL(),description:(DESC?DESC+'\n\n':'')+'Made with the PoE2 passive tree viewer by Burn1n9m4n'+(ST.length>1?'\nStages: '+ST.map(s=>s.n).join(' | '):'')+notesText()+gemPriorityText(),ascendancy:ascId,passives:ps};
   const sk=buildSkills();if(sk.length)out.skills=sk;return out;
 }
 /* ---- Skill gems ---- ids are stored without the "Metadata/Items/" prefix */
@@ -559,8 +578,12 @@ const gname=id=>gemInfo(id).name;
 const byName=(t,kinds)=>{t=t.trim().toLowerCase();if(!t)return null;const r=GEMS.find(g=>g[1].toLowerCase()===t&&kinds.includes(g[2]));return r?r[0]:null};
 function fillLists(){const o=k=>GEMS.filter(g=>k.includes(g[2])).map(g=>'<option value="'+esc(g[1])+'">').join('');
   $('dlSkill').innerHTML=o([0,1]);$('dlSup').innerHTML=o([2]);$('dlAll').innerHTML=o([0,1,2])}
+const cleanP=P=>({s:(P&&Array.isArray(P.s)?P.s:[]).filter(x=>typeof x==='string'),u:(P&&Array.isArray(P.u)?P.u:[]).filter(x=>typeof x==='string')});
+const cleanNote=(t,max)=>typeof t==='string'?t.slice(0,max):'';
+function curP(){if(PSHARED)return PG;const st=ST[cur];if(!st.P)st.P={s:[],u:[]};return st.P}
+const stageP=k=>PSHARED?PG:(ST[k].P||{s:[],u:[]});
 function gemChanged(){renderGems();update()}
-function renderGems(){const el=$('gems');if(!el)return;const G=ST[cur].g||(ST[cur].g=[]);
+function renderGems(){const el=$('gems');if(!el)return;const G=ST[cur].g||(ST[cur].g=[]);{const sn=$('snote'),v=ST[cur].c||'';if(sn.value!==v)sn.value=v}$('snst').textContent=ST.length>1?'('+ST[cur].n+')':'';
   $('gst').textContent=ST.length>1?'('+ST[cur].n+')':'';
   el.innerHTML=G.length?G.map((g,k)=>{const f=gemInfo(g.id);
     return '<div class="gem" data-k="'+k+'"><div class="gh"><i class="dot '+f.col+'"></i><b>'+esc(f.name)+'</b>'
@@ -576,7 +599,7 @@ function renderGems(){const el=$('gems');if(!el)return;const G=ST[cur].g||(ST[cu
     const inp=d.querySelector('.gs');inp.addEventListener('change',()=>{const id=byName(inp.value,[2]);if(!id){msg('No support gem called "'+inp.value+'"');return}
       if(!g.s.includes(id)){snap();g.s.push(id)}gemChanged();const n=$('gems').querySelector('.gem[data-k="'+k+'"] .gs');if(n)n.focus()})});
   renderPriority()}
-function renderPriority(){for(const [key,el] of [['s','gps'],['u','gpu']]){const L=PR[key];
+function renderPriority(){const PR=curP();$('gpshared').checked=PSHARED;$('gpst').textContent=ST.length>1?(PSHARED?'(all stages)':'('+ST[cur].n+')'):'';for(const [key,el] of [['s','gps'],['u','gpu']]){const L=PR[key];
   $(el).innerHTML=L.length?L.map((id,k)=>{const f=gemInfo(id);return '<li><div><i class="dot '+f.col+'"></i><span>'+esc(f.name)+'</span><button class="gx" data-a="up" data-k="'+k+'" aria-label="Move '+esc(f.name)+' up"'+(k?'':' disabled')+'>↑</button><button class="gx" data-a="dn" data-k="'+k+'" aria-label="Move '+esc(f.name)+' down"'+(k<L.length-1?'':' disabled')+'>↓</button><button class="gx" data-a="rm" data-k="'+k+'" aria-label="Remove '+esc(f.name)+'">×</button></div></li>'}).join(''):'<li class="empty" style="list-style:none;margin-left:-22px">Empty</li>';
   $(el).querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const k=+b.dataset.k;snap();
     if(b.dataset.a==='up'&&k)[L[k-1],L[k]]=[L[k],L[k-1]];if(b.dataset.a==='dn'&&k<L.length-1)[L[k+1],L[k]]=[L[k],L[k+1]];if(b.dataset.a==='rm')L.splice(k,1);renderPriority();update()}))}}
@@ -588,12 +611,25 @@ function buildSkills(){flush();const L=stageLevels(),last=ST.length-1,iv=(f,l)=>
   return out.map(r=>{const o={id:GPRE+r.id};if(ST.length>1)o.level_interval=iv(r.f,r.l);if(r.w)o.additional_text='Weapon Set '+r.w;
     const sp=[];for(const [v,rs] of r.sup)for(const [a,b] of rs){const e={id:GPRE+v};if(ST.length>1&&(a!==r.f||b!==r.l))e.level_interval=iv(a,b);sp.push(e)}
     if(sp.length)o.support_skills=sp;return o})}
-function gemPriorityText(){const f=L=>L.map(gname).join(' > ');let t='';if(PR.s.length)t+='\nGemcutting, skills: '+f(PR.s);if(PR.u.length)t+='\nGemcutting, supports: '+f(PR.u);return t}
+function gemPriorityText(){const f=L=>L.map(gname).join(' > ');let t='';
+  const same=PSHARED||ST.every(x=>JSON.stringify(x.P)===JSON.stringify(ST[0].P));
+  ST.forEach((x,k)=>{if(same&&k)return;const P=stageP(k),pre=same||ST.length<2?'':x.n+' ';if(P.s.length)t+='\n'+pre+'Gemcutting, skills: '+f(P.s);if(P.u.length)t+='\n'+pre+'Gemcutting, supports: '+f(P.u)});return t}
+function notesText(){let t='';ST.forEach(x=>{if(x.c)t+='\n'+(ST.length>1?x.n+' notes: ':'Notes: ')+x.c.replace(/\s*\n\s*/g,' ')});return t}
+let saveT=0;const saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(update,500)};
+const noteCount=(el,n,max)=>{$(n).textContent=el.value.length>max*0.8?el.value.length+' / '+max:''};
+$('bdesc').addEventListener('focus',snap);
+$('bdesc').addEventListener('input',e=>{DESC=e.target.value;noteCount(e.target,'bdescn',2000);saveSoon()});
+$('snote').addEventListener('focus',snap);
+$('snote').addEventListener('input',e=>{ST[cur].c=e.target.value;noteCount(e.target,'snoten',1000);saveSoon()});
+$('gpshared').addEventListener('change',e=>{snap();
+  if(e.target.checked){PG=cleanP(curP());PSHARED=true}/* start the shared list from this stage's list */
+  else{PSHARED=false;ST.forEach(st=>{st.P=cleanP(PG)})}/* every stage keeps a copy of the shared list */
+  renderPriority();update()});
 $('gadd').addEventListener('change',e=>{const id=byName(e.target.value,[0,1]);if(!id){msg('No skill gem called "'+e.target.value+'"');return}
   const G=ST[cur].g||(ST[cur].g=[]);if(!G.some(g=>g.id===id)){snap();G.push({id,w:WM,s:[]})}e.target.value='';gemChanged()});
 $('gpadd').addEventListener('change',e=>{const id=byName(e.target.value,[0,1,2]);if(!id){msg('No gem called "'+e.target.value+'"');return}
-  const L=gemInfo(id).kind===2?PR.u:PR.s;if(!L.includes(id)){snap();L.push(id)}e.target.value='';renderPriority();update()});
-$('gpfill').addEventListener('click',()=>{snap();for(const st of ST)for(const g of st.g||[]){if(!PR.s.includes(g.id))PR.s.push(g.id);for(const v of g.s)if(!PR.u.includes(v))PR.u.push(v)}renderPriority();update()});
+  const PR=curP(),L=gemInfo(id).kind===2?PR.u:PR.s;if(!L.includes(id)){snap();L.push(id)}e.target.value='';renderPriority();update()});
+$('gpfill').addEventListener('click',()=>{snap();const PR=curP();for(const g of ST[cur].g||[]){if(!PR.s.includes(g.id))PR.s.push(g.id);for(const v of g.s)if(!PR.u.includes(v))PR.u.push(v)}renderPriority();update()});
 /* ---- Import Build Planner files ---- one file per stage, or one file whose level intervals mark the stages */
 async function unzip(buf){const by=new Uint8Array(buf),dv=new DataView(by.buffer);let p=0;const out=[];
   while(p+30<=by.length&&dv.getUint32(p,true)===0x04034b50){const m=dv.getUint16(p+8,true),cs=dv.getUint32(p+18,true),nl=dv.getUint16(p+26,true),el=dv.getUint16(p+28,true);
@@ -617,11 +653,26 @@ function importBuilds(files){
     for(const g of st.j.skills||[]){if(!within(g,st.L)||!g.id)continue;const w=+(String(g.additional_text||'').match(/Weapon Set (\d)/i)||[0,0])[1];
       d.g.push({id:tail(g.id),w:[1,2].includes(w)?w:0,s:(g.support_skills||[]).filter(u=>u&&u.id&&within(u,st.L)).map(u=>tail(u.id))})}
     return d});
-  const P={s:[],u:[]};const pm=String(files[0].j.description||'').match(/Gemcutting, (skills|supports): (.+)/gi)||[];
-  for(const line of pm){const m=line.match(/Gemcutting, (skills|supports): (.+)/i);const kinds=m[1].toLowerCase()==='skills'?[0,1]:[2];for(const nm of m[2].split('>')){const id=byName(nm,kinds)||[...S.flatMap(x=>x.g.flatMap(g=>[g.id,...g.s]))].find(x=>gname(x).toLowerCase()===nm.trim().toLowerCase());if(id)P[kinds[0]===2?'u':'s'].push(id)}}
+  /* Description: text before our "Made with…" line is the build description; our own lines give back
+     stage notes ("Act 1 notes: …") and gemcutting priority ("Gemcutting, skills: …", optionally per stage). */
+  const desc=String(files[0].j.description||''),mark=desc.indexOf('Made with the PoE2 passive tree viewer');
+  const D=(mark>=0?desc.slice(0,mark):files.length>1||!/Gemcutting,/.test(desc)?desc:'').trim().slice(0,2000);
+  const ours=mark>=0?desc.slice(mark).split('\n'):desc.split('\n');
+  const findStage=nm=>S.findIndex(x=>x.n.toLowerCase()===String(nm||'').trim().toLowerCase());
+  const plistOf=(txt,kinds)=>{const r=[];for(const nm of txt.split('>')){const id=byName(nm,kinds)||[...S.flatMap(x=>x.g.flatMap(g=>[g.id,...g.s]))].find(x=>gname(x).toLowerCase()===nm.trim().toLowerCase());if(id)r.push(id)}return r};
+  /* Our exports list the stage names ("Stages: Act 1 | Act 2"); a .build has no other place for them */
+  const sn=ours.map(l=>l.match(/^Stages: (.+)$/)).find(Boolean);if(sn){const names=sn[1].split(' | ').map(x=>x.trim().slice(0,24));if(names.length===S.length&&names.every(Boolean))names.forEach((x,k)=>{S[k].n=x})}
+  let PS=true;const PG={s:[],u:[]};S.forEach(x=>{x.P={s:[],u:[]};x.c=''});
+  for(const line of ours){
+    let m=line.match(/^(?:(.+?) )?Gemcutting, (skills|supports): (.+)$/i);
+    if(m){const kinds=m[2].toLowerCase()==='skills'?[0,1]:[2],key=kinds[0]===2?'u':'s',k=m[1]?findStage(m[1]):-1;
+      if(k>=0){PS=false;S[k].P[key]=plistOf(m[3],kinds)}else PG[key]=plistOf(m[3],kinds);continue}
+    m=line.match(/^(?:(.+?) notes|Notes): (.*)$/);
+    if(m){const k=m[1]?findStage(m[1]):0;if(k>=0)S[k].c=m[2].slice(0,1000)}}
+  const P=PS?PG:undefined;
     const fn=files[0].name.replace(/\.(build|json)$/i,''),parts=fn.split(' - ');let name=(files[0].j.name||'').replace(/^Level\s*\d+\s*-\s*\d+\s*(\([^)]*\))?\s*(-\s*)?/i,'').trim();
   if(!name)name=(parts.length>1?parts.slice(1).join(' - '):files.length>1?'':fn).trim()||((files[0].j.author?files[0].j.author+' ':'')+'imported build');
-  return {o:{v:3,c,a,cur:0,S,P},name,author:files[0].j.author}}
+  return {o:{v:3,c,a,cur:0,S,PS,PG,D},name,author:files[0].j.author}}
 $('bin').addEventListener('click',()=>{gcEvent('import-build');$('binf').click()});
 $('binf').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
   try{let list=[];for(const f of fs){if(/\.zip$/i.test(f.name))list=list.concat(await unzip(await f.arrayBuffer()));else list.push({name:f.name,txt:await f.text()})}
@@ -692,7 +743,7 @@ $('reset').addEventListener('click',()=>{snap();ATTR=new Map();CHO=new Map();WS=
 $('tog').addEventListener('click',()=>{$('side').classList.toggle('hide');size()});
 if(matchMedia('(max-width:900px)').matches)$('side').classList.add('hide');
 $('copy').addEventListener('click',async()=>{
-  const t=$('cls').selectedOptions[0].text+' / '+$('asc').selectedOptions[0]?.text+'\nTree points: '+(A.size-1)+', Ascendancy points: '+Math.max(0,B.size-1)+'\n\nNotables:\n'+[...$('nl').children].map(l=>'- '+l.textContent).join('\n')+'\n\nTotals:\n'+[...$('st').children].map(l=>'- '+l.textContent).join('\n');
+  const t=$('cls').selectedOptions[0].text+' / '+$('asc').selectedOptions[0]?.text+(DESC?'\n\n'+DESC+'\n':'')+(ST[cur].c?'\n'+ST[cur].n+' notes: '+ST[cur].c+'\n':'')+'\nTree points: '+(A.size-1)+', Ascendancy points: '+Math.max(0,B.size-1)+'\n\nNotables:\n'+[...$('nl').children].map(l=>'- '+l.textContent).join('\n')+'\n\nTotals:\n'+[...$('st').children].map(l=>'- '+l.textContent).join('\n');
   try{await navigator.clipboard.writeText(t);$('cmsg').textContent='Copied'}catch(e){$('cmsg').textContent='Copy was blocked'}
 });
 

@@ -25,8 +25,15 @@ FIXTURES = os.path.join(ROOT, "tests", "fixtures")
 SHARE_LINKS = {
     "format6-guythatdies-3-stages.hash": [["17", "0", "0", "0"], ["59", "15", "15", "4"], ["71", "24", "24", "6"]],
     "format5-crimson-1-stage.hash": [["71", "14", "14", "6"]],
+    "format7-notes-per-stage-priority.hash": [["17", "0", "0", "0"], ["59", "15", "15", "4"], ["71", "24", "24", "6"]],
     "legacy-json-v2.hash": None,  # older link format: only checks that it loads without errors
 }
+
+# What the format 7 fixture holds besides the tree: a build description, notes on stages 1 and 2,
+# and per-stage gemcutting priority where stage 2 puts Ethereal Knives first.
+F7_DESC = "Dagger Shadow from GuyThatDies. Weapon swap: Set 1 poison, Set 2 impale."
+F7_NOTES = ["Act 1: Viper Strike until Blade of Night drops.", "Acts 2 to 4: add Whispers of the Damned.", ""]
+F7_FIRST_SKILL = ["Viper Strike", "Ethereal Knives", "Viper Strike"]
 
 failures = []
 
@@ -113,14 +120,59 @@ def main():
         after = all_stages()
         check(after == before, f"share link round trip keeps every stage's points {before}, found {after}")
 
-        # 4. Sidebar tabs: each tab shows only its own panel.
+        # 4. Notes and gemcutting priority: format 6 shares one list; format 7 keeps notes and per-stage lists,
+        #    through a share link round trip and through a .build export and import.
+        def notes_state():
+            out = {"desc": pg.input_value("#bdesc"), "shared": pg.is_checked("#gpshared"), "notes": [], "first": []}
+            for k in range(pg.locator("#stages .tab").count()):
+                pg.click(f'#stages .tab[data-k="{k}"]')
+                pg.wait_for_timeout(120)
+                out["notes"].append(pg.input_value("#snote"))
+                out["first"].append(pg.inner_text("#gps li:first-child span") if pg.locator("#gps li span").count() else "")
+            pg.click('#stages .tab[data-k="0"]')
+            return out
+
+        pg.goto("about:blank")
+        pg.goto(base + open(os.path.join(FIXTURES, "format6-guythatdies-3-stages.hash")).read().strip())
+        pg.wait_for_timeout(1500)
+        st6 = notes_state()
+        check(st6["shared"] and st6["first"] == ["Viper Strike"] * 3, f"format 6 link: one shared priority list on every stage, found {st6}")
+
+        pg.goto("about:blank")
+        pg.goto(base + open(os.path.join(FIXTURES, "format7-notes-per-stage-priority.hash")).read().strip())
+        pg.wait_for_timeout(1500)
+        want = {"desc": F7_DESC, "shared": False, "notes": F7_NOTES, "first": F7_FIRST_SKILL}
+        st7 = notes_state()
+        check(st7 == want, f"format 7 link: description, stage notes, and per-stage priority load, found {st7}")
+
+        link = pg.evaluate("shareURL()")
+        pg.goto("about:blank")
+        pg.goto(link)
+        pg.wait_for_timeout(1500)
+        check(notes_state() == want, "format 7 share link round trip keeps notes and per-stage priority")
+
+        pg.click("#tab-builds")
+        with pg.expect_download() as dl:
+            pg.click("#bfile")
+        pg.set_input_files("#binf", dl.value.path())
+        pg.wait_for_timeout(800)
+        check(notes_state() == want, ".build export then import keeps the description, notes, and per-stage priority")
+
+        # Ticking "Same priority for every stage" starts from this stage's list; unticking copies it to every stage.
+        pg.click("#tab-gems")
+        pg.click('#stages .tab[data-k="1"]')
+        pg.check("#gpshared")
+        pg.uncheck("#gpshared")
+        check(notes_state()["first"] == ["Ethereal Knives"] * 3, "shared priority on then off copies the list to every stage")
+
+        # 5. Sidebar tabs: each tab shows only its own panel.
         tabs = ["summary", "gems", "builds", "view", "about"]
         for t in tabs:
             pg.click(f"#tab-{t}")
             shown = [x for x in tabs if pg.is_visible(f"#panel-{x}")]
             check(shown == [t], f"tab {t} shows only its panel, found {shown}")
 
-        # 5. The .build export is valid JSON with passives and skills.
+        # 6. The .build export is valid JSON with passives and skills.
         errors.clear()
         pg.click("#tab-builds")
         with pg.expect_download() as dl:
