@@ -72,6 +72,12 @@ aside li span{color:var(--dim)}
 aside .tg{display:flex;align-items:center;gap:10px;font-size:14px;padding:6px 0;cursor:pointer}aside .tg input{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--gold);flex:none}
 aside .src li{font-size:13px;color:var(--dim);line-height:1.4;padding:4px 0}aside .src li span{color:var(--ink)}
 aside .empty{color:var(--dim);font-size:13.5px}
+#sidetabs{position:sticky;top:-14px;z-index:2;display:flex;gap:2px;margin:-14px -16px 10px;padding:8px 8px 0;background:var(--bar);border-bottom:1px solid var(--line)}
+#sidetabs button{flex:1;min-height:38px;padding:0 4px;font-size:13px;border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;background:none;color:var(--dim)}
+#sidetabs button:hover{color:var(--ink)}
+#sidetabs button[aria-selected="true"]{color:var(--gold);border-bottom-color:var(--gold);background:#1d1a15}
+#sidetabs button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+#bmsg:empty{display:none}
 .gem{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:6px 0;background:#13110e}
 .gh{display:flex;align-items:center;gap:6px}.gh b{flex:1;font-weight:600;font-size:14.5px}
 .gem select,.gem input,.gp input{min-height:32px;font-size:14px;padding:0 6px}
@@ -112,53 +118,64 @@ aside .empty{color:var(--dim);font-size:13.5px}
     <div id="help">Drag to pan, wheel or pinch to zoom. Click a node to path to it, click an allocated node to remove it. Shift-click (or Pick mode) an allocated attribute or choice node to cycle its options. Use Main, Set 1 and Set 2 above the map to choose where points go.</div>
   </div>
   <aside id="side">
-    <h2>Builds</h2>
-    <div class="row" style="margin-top:0"><select id="blist" aria-label="Saved builds" style="flex:1"></select><button id="bdel">Delete</button></div>
-    <div class="row"><input id="bname" placeholder="Build name" aria-label="Build name" style="flex:1"><button id="bsave">Save</button></div>
-    <div class="row"><button id="bcopy">Copy build code</button><button id="bimp">Paste code</button></div>
-    <div class="row"><button id="blink">Copy share link</button><button id="bshort" title="Shorten the share link with is.gd">Shorten link</button></div>
-    <div class="row"><button id="bfile" title="Build Planner file for the in-game passive tree">Download .build</button><button id="bin" title="Load a Build Planner file (.build or a .zip of them)">Import .build</button><input id="binf" type="file" accept=".build,.json,.zip" multiple hidden></div>
-    <div id="impbox" class="hide"><textarea id="code" rows="3" style="width:100%;margin-top:8px;font:13px monospace;color:var(--ink);background:#1f1c17;border:1px solid #3a342a;border-radius:8px;padding:8px" aria-label="Build code"></textarea><div class="row" style="margin-top:6px"><button id="bload">Load code</button></div></div>
-    <p id="bmsg" class="empty" style="margin:6px 0 0;min-height:1.2em"></p>
-    <h2>Skill gems <span id="gst" class="empty" style="font:400 13px Inter,sans-serif"></span></h2>
-    <div id="gems"></div>
-    <div class="row" style="margin-top:4px"><input id="gadd" list="dlSkill" placeholder="Add a skill gem" aria-label="Add a skill gem" style="flex:1"></div>
-    <p class="empty" style="margin:4px 0 0">Gems belong to the current stage. New stages start with a copy.</p>
-    <h2>Gemcutting priority</h2>
-    <div class="gp"><b style="font-size:14px">Skills</b><ol id="gps"></ol><b style="font-size:14px">Supports</b><ol id="gpu"></ol>
-    <div class="row" style="margin-top:4px"><input id="gpadd" list="dlAll" placeholder="Add a gem" aria-label="Add a gem to the priority list" style="flex:1"><button id="gpfill" title="Add every gem used in any stage, in order of first use">Fill from gems</button></div></div>
-    <datalist id="dlSkill"></datalist><datalist id="dlSup"></datalist><datalist id="dlAll"></datalist>
-    <h2>Display</h2>
-    <label class="tg"><input type="checkbox" id="optNames" checked> Show notable and keystone names</label>
-    <label class="tg"><input type="checkbox" id="optColor"> Colour all icons (not just allocated)</label>
-    <h2>Jewel radius</h2>
-    <div class="row" style="margin-top:0"><select id="jr" aria-label="Jewel radius overlay" style="flex:1"><option value="0">Off</option><option value="1000">Small</option><option value="1150">Medium</option><option value="1300">Large</option><option value="1500">Very Large</option></select></div>
-    <p class="empty" style="margin:6px 0 0">Shown around allocated jewel sockets and any socket you hover.</p>
-    <h2>Attributes</h2>
-    <p class="empty" style="margin:0" id="attrs">No attribute nodes allocated.</p>
-    <div class="row"><button data-all="Strength">All Str</button><button data-all="Dexterity">All Dex</button><button data-all="Intelligence">All Int</button></div>
-    <h2>Notables and keystones</h2>
-    <ul id="nl"><li class="empty">Nothing allocated yet.</li></ul>
-    <h2 id="sth">Stat totals</h2>
-    <ul id="st"><li class="empty">Allocate nodes to see totals.</li></ul>
-    <div class="row"><button id="copy">Copy summary</button><span id="cmsg" class="empty"></span></div>
-    <h2>Sources</h2>
-    <ul class="src">
-      <li><span>Tree data and node art:</span> Grinding Gear Games' official <a style="color:var(--gold)" href="https://github.com/grindinggear/poe2-skilltree-export">poe2-skilltree-export</a> (1.0, Dec 10 2026)</li>
-      <li><span>Keyword definitions:</span> the <a style="color:var(--gold)" href="https://github.com/repoe-fork/poe2">RePoE</a> export of the game files (0.5.5 data for now)</li>
-      <li><span>Gem list:</span> the same <a style="color:var(--gold)" href="https://github.com/repoe-fork/poe2">RePoE</a> export (0.5.5), plus 1.0 gems seen in exported Build Planner files</li>
-      <li><span>Visit counts:</span> <a style="color:var(--gold)" href="https://www.goatcounter.com">GoatCounter</a>, with no cookies or personal data</li>
-      <li><span>Jewel radius sizes:</span> <a style="color:var(--gold)" href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2">Path of Building Community (PoE2)</a> data</li>
-      <li><span>.build file format:</span> GGG's <a style="color:var(--gold)" href="https://www.pathofexile.com/developer/docs/game">Build Planner developer docs</a></li>
-      <li><span>Feature ideas:</span> share links, route cost and the jewel radius overlay were inspired by <a style="color:var(--gold)" href="https://poe2db.tw/us/passive-skill-tree/">poe2db's passive tree</a></li>
-      <li><span>Short links:</span> optional, made by <a style="color:var(--gold)" href="https://is.gd/">is.gd</a> when you press Shorten link</li>
-      <li><span>Fonts:</span> Cinzel and Inter from Google Fonts (SIL Open Font License)</li>
-    </ul>
-    <h2>Credits</h2>
-    <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
-    <p class="empty">Version 0.14.2. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
-    <h2>Disclaimer</h2>
-    <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
+    <div id="sidetabs" role="tablist" aria-label="Sidebar sections"><button role="tab" id="tab-summary" aria-controls="panel-summary" aria-selected="false" tabindex="-1">Summary</button><button role="tab" id="tab-gems" aria-controls="panel-gems" aria-selected="false" tabindex="-1">Gems</button><button role="tab" id="tab-builds" aria-controls="panel-builds" aria-selected="false" tabindex="-1">Builds</button><button role="tab" id="tab-view" aria-controls="panel-view" aria-selected="false" tabindex="-1">View</button><button role="tab" id="tab-about" aria-controls="panel-about" aria-selected="false" tabindex="-1">About</button></div>
+    <p id="bmsg" class="empty" style="margin:0 0 6px;min-height:1.2em"></p>
+    <section id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" hidden>
+      <h2>Attributes</h2>
+      <p class="empty" style="margin:0" id="attrs">No attribute nodes allocated.</p>
+      <div class="row"><button data-all="Strength">All Str</button><button data-all="Dexterity">All Dex</button><button data-all="Intelligence">All Int</button></div>
+      <h2>Notables and keystones</h2>
+      <ul id="nl"><li class="empty">Nothing allocated yet.</li></ul>
+      <h2 id="sth">Stat totals</h2>
+      <ul id="st"><li class="empty">Allocate nodes to see totals.</li></ul>
+      <div class="row"><button id="copy">Copy summary</button><span id="cmsg" class="empty"></span></div>
+    </section>
+    <section id="panel-gems" role="tabpanel" aria-labelledby="tab-gems" hidden>
+      <h2>Skill gems <span id="gst" class="empty" style="font:400 13px Inter,sans-serif"></span></h2>
+      <div id="gems"></div>
+      <div class="row" style="margin-top:4px"><input id="gadd" list="dlSkill" placeholder="Add a skill gem" aria-label="Add a skill gem" style="flex:1"></div>
+      <p class="empty" style="margin:4px 0 0">Gems belong to the current stage. New stages start with a copy.</p>
+      <h2>Gemcutting priority</h2>
+      <div class="gp"><b style="font-size:14px">Skills</b><ol id="gps"></ol><b style="font-size:14px">Supports</b><ol id="gpu"></ol>
+      <div class="row" style="margin-top:4px"><input id="gpadd" list="dlAll" placeholder="Add a gem" aria-label="Add a gem to the priority list" style="flex:1"><button id="gpfill" title="Add every gem used in any stage, in order of first use">Fill from gems</button></div></div>
+      <datalist id="dlSkill"></datalist><datalist id="dlSup"></datalist><datalist id="dlAll"></datalist>
+    </section>
+    <section id="panel-builds" role="tabpanel" aria-labelledby="tab-builds" hidden>
+      <h2>Builds</h2>
+      <div class="row" style="margin-top:0"><select id="blist" aria-label="Saved builds" style="flex:1"></select><button id="bdel">Delete</button></div>
+      <div class="row"><input id="bname" placeholder="Build name" aria-label="Build name" style="flex:1"><button id="bsave">Save</button></div>
+      <div class="row"><button id="bcopy">Copy build code</button><button id="bimp">Paste code</button></div>
+      <div class="row"><button id="blink">Copy share link</button><button id="bshort" title="Shorten the share link with is.gd">Shorten link</button></div>
+      <div class="row"><button id="bfile" title="Build Planner file for the in-game passive tree">Download .build</button><button id="bin" title="Load a Build Planner file (.build or a .zip of them)">Import .build</button><input id="binf" type="file" accept=".build,.json,.zip" multiple hidden></div>
+      <div id="impbox" class="hide"><textarea id="code" rows="3" style="width:100%;margin-top:8px;font:13px monospace;color:var(--ink);background:#1f1c17;border:1px solid #3a342a;border-radius:8px;padding:8px" aria-label="Build code"></textarea><div class="row" style="margin-top:6px"><button id="bload">Load code</button></div></div>
+    </section>
+    <section id="panel-view" role="tabpanel" aria-labelledby="tab-view" hidden>
+      <h2>Display</h2>
+      <label class="tg"><input type="checkbox" id="optNames" checked> Show notable and keystone names</label>
+      <label class="tg"><input type="checkbox" id="optColor"> Colour all icons (not just allocated)</label>
+      <h2>Jewel radius</h2>
+      <div class="row" style="margin-top:0"><select id="jr" aria-label="Jewel radius overlay" style="flex:1"><option value="0">Off</option><option value="1000">Small</option><option value="1150">Medium</option><option value="1300">Large</option><option value="1500">Very Large</option></select></div>
+      <p class="empty" style="margin:6px 0 0">Shown around allocated jewel sockets and any socket you hover.</p>
+    </section>
+    <section id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+      <h2>Sources</h2>
+      <ul class="src">
+        <li><span>Tree data and node art:</span> Grinding Gear Games' official <a style="color:var(--gold)" href="https://github.com/grindinggear/poe2-skilltree-export">poe2-skilltree-export</a> (1.0, Dec 10 2026)</li>
+        <li><span>Keyword definitions:</span> the <a style="color:var(--gold)" href="https://github.com/repoe-fork/poe2">RePoE</a> export of the game files (0.5.5 data for now)</li>
+        <li><span>Gem list:</span> the same <a style="color:var(--gold)" href="https://github.com/repoe-fork/poe2">RePoE</a> export (0.5.5), plus 1.0 gems seen in exported Build Planner files</li>
+        <li><span>Visit counts:</span> <a style="color:var(--gold)" href="https://www.goatcounter.com">GoatCounter</a>, with no cookies or personal data</li>
+        <li><span>Jewel radius sizes:</span> <a style="color:var(--gold)" href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2">Path of Building Community (PoE2)</a> data</li>
+        <li><span>.build file format:</span> GGG's <a style="color:var(--gold)" href="https://www.pathofexile.com/developer/docs/game">Build Planner developer docs</a></li>
+        <li><span>Feature ideas:</span> share links, route cost and the jewel radius overlay were inspired by <a style="color:var(--gold)" href="https://poe2db.tw/us/passive-skill-tree/">poe2db's passive tree</a></li>
+        <li><span>Short links:</span> optional, made by <a style="color:var(--gold)" href="https://is.gd/">is.gd</a> when you press Shorten link</li>
+        <li><span>Fonts:</span> Cinzel and Inter from Google Fonts (SIL Open Font License)</li>
+      </ul>
+      <h2>Credits</h2>
+      <p class="empty">Created by Burn1n9m4n using Claude Opus 5.5.</p>
+      <p class="empty">Version 0.14.2. See the <a style="color:var(--gold)" href="https://github.com/Burn1n9m4n/poe2-tree-viewer/blob/main/CHANGELOG.md">changelog</a>.</p>
+      <h2>Disclaimer</h2>
+      <p class="empty">Fan-made tool, not affiliated with or endorsed by Grinding Gear Games. Path of Exile tree data and node art belong to Grinding Gear Games.</p>
+    </section>
   </aside>
 </main>
 
@@ -611,6 +628,15 @@ $('binf').addEventListener('change',async e=>{const fs=[...e.target.files];e.tar
     const r=importBuilds(list);load(r.o);$('bname').value=r.name.slice(0,60);
     msg('Imported '+list.length+' file'+(list.length>1?'s':'')+(r.author?' by '+r.author:'')+' into '+ST.length+' stage'+(ST.length>1?'s':''))}
   catch(err){msg('That file could not be read as a Build Planner file.')}});
+/* ---- Sidebar tabs ---- the open tab is remembered per browser */
+const SIDE_TABS=['summary','gems','builds','view','about'];
+function showTab(name,focus){if(!SIDE_TABS.includes(name))name='summary';
+  for(const k of SIDE_TABS){const on=k===name,b=$('tab-'+k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('panel-'+k).hidden=!on}
+  if(focus)$('tab-'+name).focus();try{localStorage.setItem(STORAGE_PREFIX+'tab',name)}catch(e){}}
+SIDE_TABS.forEach((k,i)=>{const b=$('tab-'+k);b.addEventListener('click',()=>showTab(k));
+  b.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];let j=d?(i+d+SIDE_TABS.length)%SIDE_TABS.length:e.key==='Home'?0:e.key==='End'?SIDE_TABS.length-1:-1;
+    if(j>=0){e.preventDefault();showTab(SIDE_TABS[j],true)}})});
+showTab((()=>{try{return localStorage.getItem(STORAGE_PREFIX+'tab')}catch(e){return null}})()||'summary');
 function builds(){try{return JSON.parse(localStorage.getItem(STORAGE_PREFIX+'builds')||'{}')}catch(e){return {}}}
 function listBuilds(sel){const b=builds(),k=Object.keys(b).sort();$('blist').innerHTML='<option value="">'+(k.length?'Load a saved build…':'No saved builds yet')+'</option>'+k.map(n=>'<option'+(n===sel?' selected':'')+'>'+esc(n)+'</option>').join('')}
 const msg=t=>{$('bmsg').textContent=t};

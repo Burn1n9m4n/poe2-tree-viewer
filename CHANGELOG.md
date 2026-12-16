@@ -5,6 +5,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- Sidebar tabs: Summary, Gems, Builds, View, and About, instead of one long scrolling panel. The last open tab is remembered, the arrow keys move between tabs, and status messages show on every tab.
 - `CONTRIBUTING.md` and a pull request template. Pull requests go to `dev`.
 - An automatic check on every pull request: `tests/smoke_test.py` loads the site in a headless browser and checks loading, saved share links (formats 5 and 6 and the older JSON links), share link round trips on every stage, and the `.build` export.
 

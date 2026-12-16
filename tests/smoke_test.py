@@ -113,8 +113,16 @@ def main():
         after = all_stages()
         check(after == before, f"share link round trip keeps every stage's points {before}, found {after}")
 
-        # 4. The .build export is valid JSON with passives and skills.
+        # 4. Sidebar tabs: each tab shows only its own panel.
+        tabs = ["summary", "gems", "builds", "view", "about"]
+        for t in tabs:
+            pg.click(f"#tab-{t}")
+            shown = [x for x in tabs if pg.is_visible(f"#panel-{x}")]
+            check(shown == [t], f"tab {t} shows only its panel, found {shown}")
+
+        # 5. The .build export is valid JSON with passives and skills.
         errors.clear()
+        pg.click("#tab-builds")
         with pg.expect_download() as dl:
             pg.click("#bfile")
         build = json.load(open(dl.value.path()))
