@@ -5,7 +5,12 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- Jewel radius per socket. The View tab lists every allocated jewel socket (main tree and both weapon sets) with its own radius: Default, Off, Small, Medium, Large, or Very Large. Shift-click or Pick mode on a socket cycles through them, and Go jumps to it on the tree. The old setting is now the default for every socket, and is still what hovering shows.
+- Socket radii are kept in share links, saved builds, undo, and the `.build` export (as "Jewel radius: Large" on the socket), and come back on import. They are stored at the end of format 7 links, so 0.15.0 still opens these links and just ignores the radii.
 - New build button: starts over with one stage and no passives, gems, priorities, or notes, keeping the class and ascendancy. The first click asks for confirmation, Undo brings the old build back, and saved builds are not affected. Before this, reopening the page always brought back the last build.
+
+### Fixed
+- Jewel radius rings now show for sockets allocated on Set 1 and Set 2, not only on the main tree.
 
 ### Changed
 - The Reset button is now called Clear stage, since it only removes the passive points in the current stage.

@@ -120,7 +120,7 @@ aside .count{font-size:12px;color:var(--dim);text-align:right;margin-top:2px}
     <div id="tip"></div>
     <div id="legend" class="hide"><span><i style="border-color:#5fd068"></i>New in 1.0 <b id="cn"></b></span><span><i style="border-color:#c58cff"></i>Changed since 0.5.5 <b id="cc"></b></span></div>
     <div id="credit">Made by Burn1n9m4n with Claude Opus 5.5</div>
-    <div id="help">Drag to pan, wheel or pinch to zoom. Click a node to path to it, click an allocated node to remove it. Shift-click (or Pick mode) an allocated attribute or choice node to cycle its options. Use Main, Set 1 and Set 2 above the map to choose where points go.</div>
+    <div id="help">Drag to pan, wheel or pinch to zoom. Click a node to path to it, click an allocated node to remove it. Shift-click (or Pick mode) an allocated attribute, choice, or jewel socket node to cycle its options. Use Main, Set 1 and Set 2 above the map to choose where points go.</div>
   </div>
   <aside id="side">
     <div id="sidetabs" role="tablist" aria-label="Sidebar sections"><button role="tab" id="tab-summary" aria-controls="panel-summary" aria-selected="false" tabindex="-1">Summary</button><button role="tab" id="tab-gems" aria-controls="panel-gems" aria-selected="false" tabindex="-1">Gems</button><button role="tab" id="tab-builds" aria-controls="panel-builds" aria-selected="false" tabindex="-1">Builds</button><button role="tab" id="tab-view" aria-controls="panel-view" aria-selected="false" tabindex="-1">View</button><button role="tab" id="tab-about" aria-controls="panel-about" aria-selected="false" tabindex="-1">About</button></div>
@@ -165,9 +165,12 @@ aside .count{font-size:12px;color:var(--dim);text-align:right;margin-top:2px}
       <h2>Display</h2>
       <label class="tg"><input type="checkbox" id="optNames" checked> Show notable and keystone names</label>
       <label class="tg"><input type="checkbox" id="optColor"> Colour all icons (not just allocated)</label>
-      <h2>Jewel radius</h2>
-      <div class="row" style="margin-top:0"><select id="jr" aria-label="Jewel radius overlay" style="flex:1"><option value="0">Off</option><option value="1000">Small</option><option value="1150">Medium</option><option value="1300">Large</option><option value="1500">Very Large</option></select></div>
-      <p class="empty" style="margin:6px 0 0">Shown around allocated jewel sockets and any socket you hover.</p>
+      <h2>Jewel radius (default)</h2>
+      <div class="row" style="margin-top:0"><select id="jr" aria-label="Default jewel radius" style="flex:1"><option value="0">Off</option><option value="1000">Small</option><option value="1150">Medium</option><option value="1300">Large</option><option value="1500">Very Large</option></select></div>
+      <p class="empty" style="margin:6px 0 0">The default for every socket, and what shows when you hover one.</p>
+      <h2>Jewel sockets</h2>
+      <ul id="jlist"><li class="empty">No jewel sockets allocated in this stage.</li></ul>
+      <p class="empty" style="margin:6px 0 0">Give a socket its own radius here, or Shift-click it (or use Pick mode) to cycle through the sizes.</p>
     </section>
     <section id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
       <h2>Sources</h2>
@@ -200,7 +203,7 @@ const STORAGE_PREFIX=location.pathname.includes('/staging/')?'poe2tree-staging-'
 const cv=$('c'),ctx=cv.getContext('2d'),tip=$('tip');
 let KW={},CH={},showCh=false,N=[],E=[],ADJ=[],ASC=[],CLASSES=[],OV={},BASE=[],OVON=new Set();
 let s=0.03,ox=0,oy=0,W=0,H=0,dpr=1;
-let WS=[new Set(),new Set()],WM=0,ST=[{n:'Act 1',l:'',d:null,g:[],P:{s:[],u:[]},c:''}],cur=0,DESC='',PSHARED=false,PG={s:[],u:[]},GEMS=[],GID=new Map(),PREV=null,NAMES=true,COLOR=false,JR=0,HP=new Set(),CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
+let WS=[new Set(),new Set()],WM=0,ST=[{n:'Act 1',l:'',d:null,g:[],P:{s:[],u:[]},c:''}],cur=0,DESC='',PSHARED=false,PG={s:[],u:[]},GEMS=[],GID=new Map(),PREV=null,NAMES=true,COLOR=false,JR=0,JRS=new Map(),HP=new Set(),CHO=new Map(),ATTR=new Map(),hist=[],ID=new Map(),attrMode=false;
 const AC={Strength:'#c0533f',Dexterity:'#4f9a4a',Intelligence:'#4a73c0'};
 let start=-1,ascId='',ascStart=-1,A=new Set(),B=new Set(),hits=new Set(),hitList=[],hitI=0,hover=-1;
 const R=[38,57,82,57,30,95,34,38];
@@ -289,8 +292,8 @@ function paint(){
     if(hits.has(i)){ctx.beginPath();ctx.arc(n[0],n[1],r+Math.max(18,5/s),0,7);ctx.lineWidth=Math.max(6,2/s);ctx.strokeStyle='#4fd1c5';ctx.stroke()}
     if(i===hover){ctx.beginPath();ctx.arc(n[0],n[1],r+Math.max(10,3/s),0,7);ctx.lineWidth=Math.max(4,1.5/s);ctx.strokeStyle='#fff';ctx.stroke()}
   }
-  if(JR){const r=JR*1.2;const socks=[...A].filter(i=>N[i][2]===3);if(hover>=0&&N[hover][2]===3&&!socks.includes(hover))socks.push(hover);
-    for(const i of socks){const n=N[i];ctx.beginPath();ctx.arc(n[0],n[1],r,0,7);ctx.fillStyle='rgba(127,211,255,0.06)';ctx.fill();ctx.lineWidth=Math.max(6,1.5/s);ctx.strokeStyle='rgba(127,211,255,0.7)';ctx.stroke()}}
+  {const socks=allocSockets();if(hover>=0&&N[hover][2]===3&&!socks.includes(hover))socks.push(hover);
+    for(const i of socks){const n=N[i],r=sockRadius(i)*1.2;if(!r)continue;ctx.beginPath();ctx.arc(n[0],n[1],r,0,7);ctx.fillStyle='rgba(127,211,255,0.06)';ctx.fill();ctx.lineWidth=Math.max(6,1.5/s);ctx.strokeStyle='rgba(127,211,255,0.7)';ctx.stroke()}}
   if(HP.size){for(const i of HP){const n=N[i];ctx.beginPath();ctx.arc(n[0],n[1],Math.max(R[n[2]],1.6/s)+Math.max(8,2.5/s),0,7);ctx.lineWidth=Math.max(5,1.8/s);ctx.strokeStyle='#fb923c';ctx.stroke()}}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='center';ctx.textBaseline='top';
   for(let i=0;i<N.length;i++){
@@ -350,6 +353,21 @@ function statsOf(i){const n=N[i];if(n[2]===7&&ATTR.has(i))return n[4].map(x=>x.r
 function snap(){hist.push(JSON.parse(JSON.stringify(ser())));if(hist.length>200)hist.shift()}
 function undo(){const h=hist.pop();if(!h)return;loadRaw(h)}
 const CYC=['Strength','Dexterity','Intelligence'];
+/* ---- Jewel radius per socket ---- JRS maps a socket's node index to a code: 1 Off, 2 Small, 3 Medium,
+   4 Large, 5 Very Large. Sockets not in JRS use the default from the View tab. Radii are PoB's values. */
+const JR_OPTS=[['Default',null],['Off',0],['Small',1000],['Medium',1150],['Large',1300],['Very Large',1500]];
+function sockRadius(i){const c=JRS.get(i);return c?JR_OPTS[c][1]:JR}
+function allocSockets(){return [...new Set([...A,...WS[0],...WS[1]])].filter(i=>N[i][2]===3)}
+function cycleJewel(i){snap();const c=((JRS.get(i)||0)+1)%JR_OPTS.length;if(c)JRS.set(i,c);else JRS.delete(i);update()}
+let NEAR=null;function sockName(i){if(!NEAR)NEAR=new Map();if(!NEAR.has(i)){let best=-1,bd=1e18;const [x,y]=N[i];
+  for(let k=0;k<N.length;k++){const n=N[k];if((n[2]!==1&&n[2]!==2)||n[5])continue;const d=(n[0]-x)**2+(n[1]-y)**2;if(d<bd){bd=d;best=k}}
+  NEAR.set(i,best>=0?'Socket near '+N[best][3]:'Jewel socket')}return NEAR.get(i)}
+function renderJewels(){const el=$('jlist');if(!el)return;const socks=allocSockets();
+  el.innerHTML=socks.length?socks.map(i=>'<li style="display:flex;align-items:center;gap:6px"><span style="flex:1;color:var(--ink)">'+esc(sockName(i))+(WS[0].has(i)?' <b style="color:'+WC[0]+';font-weight:500">(Set 1)</b>':WS[1].has(i)?' <b style="color:'+WC[1]+';font-weight:500">(Set 2)</b>':'')+'</span>'
+    +'<select data-i="'+i+'" aria-label="Radius for '+esc(sockName(i))+'" style="min-height:32px;font-size:13.5px">'+JR_OPTS.map((o,c)=>'<option value="'+c+'"'+((JRS.get(i)||0)===c?' selected':'')+'>'+o[0]+'</option>').join('')+'</select>'
+    +'<button class="gx" data-go="'+i+'" title="Show on the tree" aria-label="Show '+esc(sockName(i))+' on the tree">Go</button></li>').join(''):'<li class="empty">No jewel sockets allocated in this stage.</li>';
+  el.querySelectorAll('select').forEach(x=>x.addEventListener('change',()=>{snap();const i=+x.dataset.i,c=+x.value;if(c)JRS.set(i,c);else JRS.delete(i);update()}));
+  el.querySelectorAll('[data-go]').forEach(x=>x.addEventListener('click',()=>center(+x.dataset.go,0.22)))}
 function cycleChoice(i){snap();CHO.set(i,((CHO.get(i)||0)+1)%N[i][12].length);B=prune(B,ascStart,passAsc);A=prune(A,start,passMain);cleanSide();update()}
 function pruneW(){for(let k=0;k<2;k++){for(const x of [...WS[k]])if(A.has(x))WS[k].delete(x);const keep=new Set(),q=[];for(const a of A)for(const v of ADJ[a])if(WS[k].has(v)&&!keep.has(v)&&passMain(v)){keep.add(v);q.push(v)}
   for(let h=0;h<q.length;h++)for(const v of ADJ[q[h]])if(WS[k].has(v)&&!keep.has(v)&&passMain(v)){keep.add(v);q.push(v)}WS[k]=new Set([...WS[k]].filter(x=>keep.has(x)))}}
@@ -372,6 +390,7 @@ function click(i,shift){
   if(i<0)return;const n=N[i];
   if((shift||attrMode)&&n[2]===7&&(A.has(i)||WS[0].has(i)||WS[1].has(i))){cycleAttr(i);return}
   if((shift||attrMode)&&n[12]&&n[12].length>1&&has(i)){cycleChoice(i);return}
+  if((shift||attrMode)&&n[2]===3&&has(i)){cycleJewel(i);return}
   if(attrMode)return;
   snap();
   if(n[5]){
@@ -391,6 +410,7 @@ function click(i,shift){
 }
 
 function update(){
+  renderJewels();
   CAN=new Set();{const base=WM?new Set([...A,...WS[WM-1]]):A;for(const i of base)for(const v of ADJ[i])if(!base.has(v)&&passMain(v))CAN.add(v)}for(const i of B)for(const v of ADJ[i])if(!B.has(v)&&passAsc(v))CAN.add(v);
   $('pm').textContent=A.size-1;$('pw1').textContent=WS[0].size;$('pw2').textContent=WS[1].size;$('pa').textContent=Math.max(0,B.size-1);
   const all=[...A,...B,...(WM?WS[WM-1]:[])].filter(i=>N[i][2]!==5&&N[i][2]!==6);
@@ -435,7 +455,7 @@ function setAsc(id,keep){
 let lastAttr='Dexterity';
 function stageData(){return {W1:[...WS[0]].map(i=>N[i][8]),W2:[...WS[1]].map(i=>N[i][8]),A:[...A].map(i=>N[i][8]),B:[...B].map(i=>N[i][8]),T:[...ATTR].map(([i,v])=>[N[i][8],v[0]]),V:[...CHO].map(([i,v])=>[N[i][8],v])}}
 function flush(){ST[cur].d=stageData()}
-function ser(){flush();return {v:3,c:CLASSES[$('cls').value],a:ascId,cur,D:DESC,PS:PSHARED,PG:PSHARED?PG:undefined,S:ST.map(s=>Object.assign({n:s.n,l:s.l},s.d,{g:s.g||[],P:s.P,c:s.c||''}))}}
+function ser(){flush();return {v:3,c:CLASSES[$('cls').value],a:ascId,cur,D:DESC,J:[...JRS].map(([i,c])=>[N[i][8],c]),PS:PSHARED,PG:PSHARED?PG:undefined,S:ST.map(s=>Object.assign({n:s.n,l:s.l},s.d,{g:s.g||[],P:s.P,c:s.c||''}))}}
 function applyStage(o){
   const m=x=>ID.get(x);A=new Set((o.A||[]).map(m).filter(x=>x!==undefined));B=new Set((o.B||[]).map(m).filter(x=>x!==undefined));
   CHO=new Map();for(const [id,v] of o.V||[]){const i=m(id);if(i!==undefined)CHO.set(i,v)}
@@ -477,6 +497,7 @@ function loadRaw(o){
   if(o.v===3&&Array.isArray(o.S)&&o.S.length){ST=o.S.map((s,k)=>({n:String(s.n||('Stage '+(k+1))).slice(0,24),l:s.l||'',d:{A:s.A||[],B:s.B||[],W1:s.W1||[],W2:s.W2||[],T:s.T||[],V:s.V||[]},g:cleanG(s.g),P:cleanP(s.P||o.P),c:cleanNote(s.c,1000)}));cur=Math.min(Math.max(0,o.cur|0),ST.length-1)}
   else{ST=[{n:'Act 1',l:'',d:{A:o.A||[],B:o.B||[],T:o.T||[],V:o.V||[]},g:cleanG(o.g),P:cleanP(o.P),c:''}];cur=0}
   DESC=cleanNote(o.D,2000);$('bdesc').value=DESC;
+  JRS=new Map();for(const e of Array.isArray(o.J)?o.J:[]){const i=ID.get(e&&e[0]);if(i!==undefined&&N[i][2]===3&&e[1]>=1&&e[1]<JR_OPTS.length)JRS.set(i,e[1]|0)}
   const legacy=!!o.P&&!(o.S||[]).some(x=>x&&x.P);PSHARED=!!o.PS||legacy;PG=cleanP(o.PG||o.P);
   applyStage(ST[cur].d);setPrev();renderStages();update();
 }
@@ -484,14 +505,15 @@ function load(o){snap();loadRaw(o)}
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))),dec=s=>{s=s.trim().replace(/^#/,'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))))};
 const enc64u=o=>enc(o).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 /* Compact build code (formats 5 and 7): bytes = varints, base64url.
-   header: format (7 when the build has gems, priorities, or notes, else 5), class index, asc id, stage count, current stage
+   header: format (7 when the build has gems, priorities, notes, or jewel radii, else 5), class index, asc id, stage count, current stage
    per stage: name (empty = "Act N"), level (0 = blank), then eight id sets as changes vs the previous stage:
    tree added, tree removed, ascendancy added, ascendancy removed, Set 1 added, Set 1 removed,
    Set 2 added, Set 2 removed. Sets are sorted and delta-encoded. Class and ascendancy start nodes are left out.
    then global: Str attribute nodes, Int attribute nodes (others are Dex), variant choices.
    format 6: gem id table, each stage's skills (id, weapon set, supports), one gemcutting priority list.
    format 7 (written when there are gems, priorities, or notes): like 6, then a shared-priority flag, priority lists
-   (one shared, or one per stage), the build description, and each stage's note.
+   (one shared, or one per stage), the build description, each stage's note, and (since 0.16) jewel socket
+   radii: a count, then delta-encoded skill ids each with a size code (1 Off, 2 Small, 3 Medium, 4 Large, 5 Very Large).
    unpackBuild still reads formats 4, 5, and 6, and readCode reads the older base64 JSON links. */
 function packBuild(o){
   const out=[],u=v=>{v=Math.max(0,Math.floor(v));while(v>=128){out.push((v&127)|128);v=Math.floor(v/128)}out.push(v)};
@@ -499,7 +521,8 @@ function packBuild(o){
   const set=a=>{const s=[...new Set(a)].sort((x,y)=>x-y);u(s.length);let p=0;for(const x of s){u(x-p);p=x}};
   const skip=new Set(N.filter(n=>n[2]===5||n[2]===6).map(n=>n[8]));
   const SP=k=>o.PS?(o.PG||{s:[],u:[]}):(o.S[k].P||{s:[],u:[]}),hasP=P=>P.s.length||P.u.length;
-  const rich=o.S.some((x,k)=>(x.g&&x.g.length)||hasP(SP(k))||x.c)||!!o.D||!!o.PS;u(rich?7:5);u(CLASSES.indexOf(o.c));str(o.a);u(o.S.length);u(o.cur||0);
+  const J=(o.J||[]).filter(e=>e[1]>=1).sort((x,y)=>x[0]-y[0]);
+  const rich=o.S.some((x,k)=>(x.g&&x.g.length)||hasP(SP(k))||x.c)||!!o.D||!!o.PS||J.length>0;u(rich?7:5);u(CLASSES.indexOf(o.c));str(o.a);u(o.S.length);u(o.cur||0);
   let pa=new Set(),pb=new Set(),pw=[new Set(),new Set()];const Tm=new Map(),Vm=new Map();
   o.S.forEach((s,k)=>{
     str(s.n===('Act '+(k+1))?'':s.n);u(+s.l||0);
@@ -519,7 +542,9 @@ function packBuild(o){
     o.S.forEach(x=>{const G=x.g||[];u(G.length);for(const g of G){u(ti.get(g.id));u(g.w||0);u(g.s.length);g.s.forEach(v=>u(ti.get(v)))}});
     const plist=P=>{u(P.s.length);P.s.forEach(v=>u(ti.get(v)));u(P.u.length);P.u.forEach(v=>u(ti.get(v)))};
     u(o.PS?1:0);if(o.PS)plist(SP(0));else o.S.forEach((x,k)=>plist(SP(k)));
-    str(o.D||'');o.S.forEach(x=>str(x.c||''))}
+    str(o.D||'');o.S.forEach(x=>str(x.c||''));
+    /* added in 0.16: jewel socket radii, delta-encoded skill ids with a size code. Older readers stop before this. */
+    u(J.length);let pj=0;for(const [id,c] of J){u(id-pj);u(c);pj=id}}
   let bin='';out.forEach(x=>bin+=String.fromCharCode(x));
   return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
@@ -537,24 +562,26 @@ function unpackBuild(s){
     const st={n,l,A:[...pa],B:[...pb]};if(ver>=5)for(let k=0;k<2;k++){const wa=set(),wr=new Set(set());pw[k]=new Set([...[...pw[k]].filter(x=>!wr.has(x)),...wa]);st['W'+(k+1)]=[...pw[k]]}
     S.push(st)}
   const Ts=new Set(set()),Ti=new Set(set());const V=[];const vn=u();let p=0;for(let k=0;k<vn;k++){p+=u();V.push([p,u()])}
-  let P,PS=false,PG,D='';
+  let P,PS=false,PG,D='';const J=[];
   if(ver>=6){const tab=[];const tn=u();for(let k=0;k<tn;k++){const f=u(),t=str();tab.push(f===7?t:(f&1?'Gems/':'Gem/')+['SkillGem','SupportGem',''][f>>1]+t)}
     const g=k=>tab[k];S.forEach(st=>{const n=u();st.g=[];for(let k=0;k<n;k++){const id=g(u()),w=u(),sn=u(),sp=[];for(let j=0;j<sn;j++)sp.push(g(u()));st.g.push({id,w,s:sp})}});
     const plist=()=>{const L={s:[],u:[]};const ps=u();for(let k=0;k<ps;k++)L.s.push(g(u()));const pu=u();for(let k=0;k<pu;k++)L.u.push(g(u()));return L};
     if(ver===6)P=plist();/* format 6 had one build-wide list */
-    else{PS=u()===1;if(PS)PG=plist();else S.forEach(st=>{st.P=plist()});D=str();S.forEach(st=>{st.c=str()})}}
+    else{PS=u()===1;if(PS)PG=plist();else S.forEach(st=>{st.P=plist()});D=str();S.forEach(st=>{st.c=str()});
+      if(i<by.length){const jn=u();let pj=0;for(let k=0;k<jn;k++){pj+=u();J.push([pj,u()])}}}}
   const order=ids=>{const want=new Set(ids.map(x=>ID.get(x)).filter(x=>x!==undefined));const st=N.findIndex(n=>n[2]===5&&n[7].includes(CLASSES.indexOf(c)));
     const seen=new Set([st]),q=[st],res=[];for(let h=0;h<q.length;h++)for(const v of ADJ[q[h]])if(want.has(v)&&!seen.has(v)){seen.add(v);q.push(v);res.push(N[v][8])}
     for(const x of ids)if(!res.includes(x))res.push(x);return res};
   S.forEach(st=>{st.A=order(st.A);st.T=[...st.A,...(st.W1||[]),...(st.W2||[])].filter(id=>{const x=ID.get(id);return x!==undefined&&N[x][2]===7}).map(id=>[id,Ts.has(id)?'S':Ti.has(id)?'I':'D']);
     const bs=new Set(st.B),as=new Set(st.A);st.V=V.filter(([id])=>bs.has(id)||as.has(id))});
-  return {v:3,c,a,cur:Math.min(cur,cnt-1),S,P,PS,PG,D};
+  return {v:3,c,a,cur:Math.min(cur,cnt-1),S,P,PS,PG,D,J};
 }
 function readCode(s){s=s.trim().replace(/^#/,'');if(/^ey/.test(s))return dec(s);return unpackBuild(s)}
 function shareURL(){return location.href.split('#')[0]+'#'+packBuild(ser())}
 function buildFile(){
   const nm=$('bname').value.trim()||($('cls').selectedOptions[0].text+' '+($('asc').selectedOptions[0]?.text||''));
-  const ent=i=>{const n=N[i],id=n[13];if(n[2]===7&&ATTR.has(i))return {id,additional_text:'Choose '+ATTR.get(i)};if(n[12]&&n[12].length)return {id,additional_text:'Choose '+vlabel(i,CHO.get(i)||0)};return id};
+  const jtxt=i=>JRS.has(i)?'Jewel radius: '+JR_OPTS[JRS.get(i)][0]:null;
+  const ent=i=>{const n=N[i],id=n[13];if(n[2]===3&&JRS.has(i))return {id,additional_text:jtxt(i)};if(n[2]===7&&ATTR.has(i))return {id,additional_text:'Choose '+ATTR.get(i)};if(n[12]&&n[12].length)return {id,additional_text:'Choose '+vlabel(i,CHO.get(i)||0)};return id};
   let ps;
   const went=(i,k)=>{const e=ent(i);return typeof e==='string'?{id:e,weapon_set:k}:Object.assign(e,{weapon_set:k})};
   if(ST.length<2)ps=[...A].filter(i=>N[i][2]!==5).map(ent).concat([...B].filter(i=>N[i][2]!==6).map(ent),[...WS[0]].map(i=>went(i,1)),[...WS[1]].map(i=>went(i,2)));
@@ -565,7 +592,7 @@ function buildFile(){
         const e=info.get(key)||{f:k,l:k,i,w};e.l=k;e.t=T.get(id);e.v=V.get(id);info.set(key,e)};
       for(const id of [...s.d.A,...s.d.B])ent2(id,0);for(const id of s.d.W1||[])ent2(id,1);for(const id of s.d.W2||[])ent2(id,2)});
     ps=[...info.values()].sort((a,b)=>a.f-b.f).map(e=>{const n=N[e.i],o={id:n[13],...(e.w?{weapon_set:e.w}:{}),level_interval:[e.f===0?1:L[e.f-1]+1,e.l===ST.length-1?100:L[e.l]]};
-      if(n[2]===7&&e.t)o.additional_text='Choose '+e.t;else if(n[12]&&n[12].length)o.additional_text='Choose '+vlabel(e.i,e.v||0);return o});}
+      if(n[2]===3&&JRS.has(e.i))o.additional_text=jtxt(e.i);else if(n[2]===7&&e.t)o.additional_text='Choose '+e.t;else if(n[12]&&n[12].length)o.additional_text='Choose '+vlabel(e.i,e.v||0);return o});}
   const out={name:nm,link:shareURL(),description:(DESC?DESC+'\n\n':'')+'Made with the PoE2 passive tree viewer by Burn1n9m4n'+(ST.length>1?'\nStages: '+ST.map(s=>s.n).join(' | '):'')+notesText()+gemPriorityText(),ascendancy:ascId,passives:ps};
   const sk=buildSkills();if(sk.length)out.skills=sk;return out;
 }
@@ -648,9 +675,11 @@ function importBuilds(files){
   else{const j=files[0].j,ends=new Set();[...j.passives.map(pe),...(j.skills||[])].forEach(o=>{if(o.level_interval){if(o.level_interval[0]>1)ends.add(o.level_interval[0]-1);if(o.level_interval[1]<100)ends.add(o.level_interval[1])}});
     const E=[...ends].sort((x,y)=>x-y).concat(100);stages=E.map((L,k)=>({n:E.length>1?'Level '+(k?E[k-1]+1:1)+'-'+(L===100?'100':L):(j.name||'Imported').slice(0,24),l:L===100?'':L,j,L}))}
   const tail=id=>String(id).replace(GPRE,'');
+  const JI=new Map();/* jewel socket radii from "Jewel radius: Large" notes */
   const S=stages.map(st=>{const d={n:st.n,l:st.l,A:[],B:[],W1:[],W2:[],T:[],V:[],g:[]};const seen=new Set();
     for(const raw of st.j.passives){const o=pe(raw);if(!within(o,st.L))continue;const i=SID.get(o.id);if(i===undefined)continue;const w=o.weapon_set||0,key=i+':'+w;if(seen.has(key))continue;seen.add(key);
       const sk=N[i][8];if(N[i][5])d.B.push(sk);else if(w===1)d.W1.push(sk);else if(w===2)d.W2.push(sk);else d.A.push(sk);
+      const jr=(o.additional_text||'').match(/Jewel radius:\s*(.+)/i);if(jr&&N[i][2]===3){const c=JR_OPTS.findIndex(x=>x[0].toLowerCase()===jr[1].trim().toLowerCase());if(c>=1)JI.set(sk,c)}
       const t=(o.additional_text||'').match(/Choose\s+(.+)/i);if(t){const v=t[1].trim();if(N[i][2]===7&&/^(Str|Dex|Int)/i.test(v))d.T.push([sk,v[0].toUpperCase()]);else if(N[i][12]){const vi=N[i][12].findIndex((x,k)=>vlabel(i,k)===v);if(vi>=0)d.V.push([sk,vi])}}}
     for(const g of st.j.skills||[]){if(!within(g,st.L)||!g.id)continue;const w=+(String(g.additional_text||'').match(/Weapon Set (\d)/i)||[0,0])[1];
       d.g.push({id:tail(g.id),w:[1,2].includes(w)?w:0,s:(g.support_skills||[]).filter(u=>u&&u.id&&within(u,st.L)).map(u=>tail(u.id))})}
@@ -674,7 +703,7 @@ function importBuilds(files){
   const P=PS?PG:undefined;
     const fn=files[0].name.replace(/\.(build|json)$/i,''),parts=fn.split(' - ');let name=(files[0].j.name||'').replace(/^Level\s*\d+\s*-\s*\d+\s*(\([^)]*\))?\s*(-\s*)?/i,'').trim();
   if(!name)name=(parts.length>1?parts.slice(1).join(' - '):files.length>1?'':fn).trim()||((files[0].j.author?files[0].j.author+' ':'')+'imported build');
-  return {o:{v:3,c,a,cur:0,S,PS,PG,D},name,author:files[0].j.author}}
+  return {o:{v:3,c,a,cur:0,S,PS,PG,D,J:[...JI]},name,author:files[0].j.author}}
 $('bin').addEventListener('click',()=>{gcEvent('import-build');$('binf').click()});
 $('binf').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
   try{let list=[];for(const f of fs){if(/\.zip$/i.test(f.name))list=list.concat(await unzip(await f.arrayBuffer()));else list.push({name:f.name,txt:await f.text()})}
