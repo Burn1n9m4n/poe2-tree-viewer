@@ -165,14 +165,41 @@ def main():
         pg.uncheck("#gpshared")
         check(notes_state()["first"] == ["Ethereal Knives"] * 3, "shared priority on then off copies the list to every stage")
 
-        # 5. Sidebar tabs: each tab shows only its own panel.
+        # 5. New build: first click only asks; the second clears everything; Undo brings it back;
+        #    a reload keeps the blank build (it isn't restored from the old autosave).
+        pg.goto("about:blank")
+        pg.goto(base + open(os.path.join(FIXTURES, "format7-notes-per-stage-priority.hash")).read().strip())
+        pg.wait_for_timeout(1500)
+        pg.click("#newb")
+        check(pg.locator("#stages .tab").count() == 3, "New build: first click only asks for confirmation")
+        pg.click("#newb")
+        pg.wait_for_timeout(300)
+        pg.click("#tab-gems")
+        blank = {"stages": pg.locator("#stages .tab").count(), "points": points(pg), "gems": pg.locator("#gems .gem").count(),
+                 "note": pg.input_value("#snote"), "desc": pg.input_value("#bdesc"), "hash": pg.evaluate("location.hash")}
+        check(blank == {"stages": 1, "points": ["0", "0", "0", "0"], "gems": 0, "note": "", "desc": "", "hash": ""},
+              f"New build clears stages, points, gems, notes, description, and the link, found {blank}")
+        pg.click("#undo")
+        pg.wait_for_timeout(300)
+        check(pg.locator("#stages .tab").count() == 3 and pg.input_value("#bdesc") == F7_DESC, "Undo after New build brings the old build back")
+        pg.click("#newb")
+        pg.click("#newb")
+        pg.wait_for_timeout(800)
+        pg.reload()
+        pg.wait_for_timeout(1500)
+        check(pg.locator("#stages .tab").count() == 1 and points(pg) == ["0", "0", "0", "0"], "after New build, a reload stays blank")
+
+        # 6. Sidebar tabs: each tab shows only its own panel.
         tabs = ["summary", "gems", "builds", "view", "about"]
         for t in tabs:
             pg.click(f"#tab-{t}")
             shown = [x for x in tabs if pg.is_visible(f"#panel-{x}")]
             check(shown == [t], f"tab {t} shows only its panel, found {shown}")
 
-        # 6. The .build export is valid JSON with passives and skills.
+        # 7. The .build export is valid JSON with passives and skills.
+        pg.goto("about:blank")
+        pg.goto(base + open(os.path.join(FIXTURES, "format6-guythatdies-3-stages.hash")).read().strip())
+        pg.wait_for_timeout(1500)
         errors.clear()
         pg.click("#tab-builds")
         with pg.expect_download() as dl:

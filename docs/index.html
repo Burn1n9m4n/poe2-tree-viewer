@@ -46,8 +46,9 @@ h1{font:600 20px/1.1 Cinzel,serif;margin:0 6px 0 0;color:var(--gold);white-space
   <button id="chg" aria-pressed="false" title="Highlight nodes new or changed since 0.5.5">1.0 changes</button>
   <button id="goasc">Ascendancy</button>
   <button id="home">Fit</button>
-  <button id="reset">Reset</button>
-  <button id="tog">Summary</button>
+  <button id="reset" title="Remove the passive points in this stage. Gems, notes, and other stages stay.">Clear stage</button>
+  <button id="newb" title="Start over: one stage, no passives, gems, priorities, or notes. Keeps the class and ascendancy. Undo brings the old build back.">New build</button>
+  <button id="tog" title="Show or hide the sidebar">Sidebar</button>
 </header>
 
 <style>
@@ -78,6 +79,7 @@ aside .empty{color:var(--dim);font-size:13.5px}
 #sidetabs button[aria-selected="true"]{color:var(--gold);border-bottom-color:var(--gold);background:#1d1a15}
 #sidetabs button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 #bmsg:empty{display:none}
+#newb.confirm{border-color:#f87171;color:#fca5a5}
 aside textarea.note{width:100%;min-height:72px;font:14px/1.4 Inter,sans-serif;color:var(--ink);background:#1f1c17;border:1px solid #3a342a;border-radius:8px;padding:8px;resize:vertical}
 aside textarea.note:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
 aside .count{font-size:12px;color:var(--dim);text-align:right;margin-top:2px}
@@ -739,6 +741,17 @@ $('cls').addEventListener('change',e=>{snap();ATTR=new Map();CHO=new Map();ST=[{
 $('asc').addEventListener('change',e=>{snap();setAsc(e.target.value);A=prune(A,start,passMain);cleanSide();ST.forEach((s,k)=>{if(k!==cur&&s.d)s.d.B=[]});update()});
 $('home').addEventListener('click',fit);
 $('goasc').addEventListener('click',()=>{if(ascStart>=0)center(ascStart,0.22)});
+/* ---- New build ---- first click asks, second click within 4 seconds starts over (Undo brings it back) */
+let newbT=0;
+$('newb').addEventListener('click',()=>{const b=$('newb');
+  if(!b.classList.contains('confirm')){b.classList.add('confirm');b.textContent='Confirm new build?';clearTimeout(newbT);
+    newbT=setTimeout(()=>{b.classList.remove('confirm');b.textContent='New build'},4000);return}
+  clearTimeout(newbT);b.classList.remove('confirm');b.textContent='New build';snap();
+  ATTR=new Map();CHO=new Map();WS=[new Set(),new Set()];A=new Set([start]);B=ascStart>=0?new Set([ascStart]):new Set();
+  ST=[{n:'Act 1',l:'',d:null,g:[],P:{s:[],u:[]},c:''}];cur=0;DESC='';PSHARED=false;PG={s:[],u:[]};
+  $('bdesc').value='';$('bname').value='';$('bdescn').textContent='';$('snoten').textContent='';
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  flush();setPrev();renderStages();update();msg('Started a new build. Undo brings the old one back; saved builds are not affected.')});
 $('reset').addEventListener('click',()=>{snap();ATTR=new Map();CHO=new Map();WS=[new Set(),new Set()];A=new Set([start]);B=ascStart>=0?new Set([ascStart]):new Set();update()});
 $('tog').addEventListener('click',()=>{$('side').classList.toggle('hide');size()});
 if(matchMedia('(max-width:900px)').matches)$('side').classList.add('hide');

@@ -2,6 +2,15 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- New build button: starts over with one stage and no passives, gems, priorities, or notes, keeping the class and ascendancy. The first click asks for confirmation, Undo brings the old build back, and saved builds are not affected. Before this, reopening the page always brought back the last build.
+
+### Changed
+- The Reset button is now called Clear stage, since it only removes the passive points in the current stage.
+- The Summary button that hides the sidebar is now called Sidebar, so it isn't confused with the Summary tab.
+
 ## [0.15.0] - 2026-12-16
 
 ### Added
