@@ -1,0 +1,32 @@
+name: PR check
+
+# Runs tests/smoke_test.py on every pull request: loads the site from the PR's own
+# docs/ folder in a headless browser and checks that it loads, that saved share links
+# still open with the right point counts, and that the .build export works.
+# Safe for pull requests from forks: read-only token, no secrets, nothing is deployed.
+on:
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright and Chromium
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium
+
+      - name: Run the smoke test
+        run: python tests/smoke_test.py

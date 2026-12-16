@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `CONTRIBUTING.md` and a pull request template. Pull requests go to `dev`.
+- An automatic check on every pull request: `tests/smoke_test.py` loads the site in a headless browser and checks loading, saved share links (formats 5 and 6 and the older JSON links), share link round trips on every stage, and the `.build` export.
+
 ## [0.14.2] - 2026-12-16
 
 ### Added
