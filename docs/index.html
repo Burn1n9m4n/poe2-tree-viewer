@@ -780,7 +780,7 @@ $('newb').addEventListener('click',()=>{const b=$('newb');
   ST=[{n:'Act 1',l:'',d:null,g:[],P:{s:[],u:[]},c:''}];cur=0;DESC='';PSHARED=false;PG={s:[],u:[]};
   $('bdesc').value='';$('bname').value='';$('bdescn').textContent='';$('snoten').textContent='';
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
-  flush();setPrev();renderStages();update();msg('Started a new build. Undo brings the old one back; saved builds are not affected.')});
+  flush();setPrev();renderStages();update();msg('New build started. Press Undo to restore your previous build. Your saved builds are unchanged.')});
 $('reset').addEventListener('click',()=>{snap();ATTR=new Map();CHO=new Map();WS=[new Set(),new Set()];A=new Set([start]);B=ascStart>=0?new Set([ascStart]):new Set();update()});
 $('tog').addEventListener('click',()=>{$('side').classList.toggle('hide');size()});
 if(matchMedia('(max-width:900px)').matches)$('side').classList.add('hide');
