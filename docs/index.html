@@ -137,6 +137,10 @@ aside .count{font-size:12px;color:var(--dim);text-align:right;margin-top:2px}
       <div class="row"><button id="copy">Copy summary</button><span id="cmsg" class="empty"></span></div>
     </section>
     <section id="panel-gems" role="tabpanel" aria-labelledby="tab-gems" hidden>
+      <h2>Gemcutting priority <span id="gpst" class="empty" style="font:400 13px Inter,sans-serif"></span></h2>
+      <label class="tg"><input type="checkbox" id="gpshared"> Same priority for every stage</label>
+      <div class="gp"><b style="font-size:14px">Skills</b><ol id="gps"></ol><b style="font-size:14px">Supports</b><ol id="gpu"></ol>
+      <div class="row" style="margin-top:4px"><input id="gpadd" list="dlAll" placeholder="Add a gem" aria-label="Add a gem to the priority list" style="flex:1"><button id="gpfill" title="Add every gem used in any stage, in order of first use">Fill from gems</button></div></div>
       <h2>Skill gems <span id="gst" class="empty" style="font:400 13px Inter,sans-serif"></span></h2>
       <div id="gems"></div>
       <div class="row" style="margin-top:4px"><input id="gadd" list="dlSkill" placeholder="Add a skill gem" aria-label="Add a skill gem" style="flex:1"></div>
@@ -144,10 +148,6 @@ aside .count{font-size:12px;color:var(--dim);text-align:right;margin-top:2px}
       <h2>Stage notes <span id="snst" class="empty" style="font:400 13px Inter,sans-serif"></span></h2>
       <textarea id="snote" class="note" rows="2" maxlength="1000" placeholder="Optional: what to do in this stage, gear to look for, swaps…" aria-label="Notes for this stage"></textarea>
       <div class="count" id="snoten"></div>
-      <h2>Gemcutting priority <span id="gpst" class="empty" style="font:400 13px Inter,sans-serif"></span></h2>
-      <label class="tg"><input type="checkbox" id="gpshared"> Same priority for every stage</label>
-      <div class="gp"><b style="font-size:14px">Skills</b><ol id="gps"></ol><b style="font-size:14px">Supports</b><ol id="gpu"></ol>
-      <div class="row" style="margin-top:4px"><input id="gpadd" list="dlAll" placeholder="Add a gem" aria-label="Add a gem to the priority list" style="flex:1"><button id="gpfill" title="Add every gem used in any stage, in order of first use">Fill from gems</button></div></div>
       <datalist id="dlSkill"></datalist><datalist id="dlSup"></datalist><datalist id="dlAll"></datalist>
     </section>
     <section id="panel-builds" role="tabpanel" aria-labelledby="tab-builds" hidden>

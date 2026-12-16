@@ -6,7 +6,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 - A build description on the Summary tab, and optional notes for each stage on the Gems tab.
-- Gemcutting priority per stage, with a "Same priority for every stage" option for one list across the whole build. Turning the option on starts from the current stage's list, and turning it off copies the shared list to every stage. Older links, which had one list, open with the option on.
+- Gemcutting priority per stage, now at the top of the Gems tab so it is seen before the gem list, with a "Same priority for every stage" option for one list across the whole build. Turning the option on starts from the current stage's list, and turning it off copies the shared list to every stage. Older links, which had one list, open with the option on.
 - Share links use format 7 when a build has gems, priorities, or notes. Formats 4, 5, and 6 still load.
 - Descriptions, stage notes, and per-stage priorities are included in saved builds, undo, Copy summary, and the `.build` export, and come back when that `.build` is imported. The export now lists stage names as "Stages: Act 1 | Act 2" so an import can restore them.
 - Sidebar tabs: Summary, Gems, Builds, View, and About, instead of one long scrolling panel. The last open tab is remembered, the arrow keys move between tabs, and status messages show on every tab.
