@@ -165,6 +165,9 @@ aside .empty{color:var(--dim);font-size:13.5px}
 <script>
 {
 const $=id=>document.getElementById(id);
+/* Saved data key prefix. The staging copy (/staging/) keeps its own saved builds and settings,
+   so testing there can't change what's saved on the live site, which shares the same domain. */
+const LSP=location.pathname.includes('/staging/')?'poe2tree-staging-':'poe2tree-';
 const cv=$('c'),ctx=cv.getContext('2d'),tip=$('tip');
 let KW={},CH={},showCh=false,N=[],E=[],ADJ=[],ASC=[],CLASSES=[],OV={},BASE=[],OVON=new Set();
 let s=0.03,ox=0,oy=0,W=0,H=0,dpr=1;
@@ -379,7 +382,7 @@ function update(){
   $('attrs').textContent=at.length?at.length+' nodes: '+cnt.Strength+' Str, '+cnt.Dexterity+' Dex, '+cnt.Intelligence+' Int (+'+(cnt.Strength*5)+' / +'+(cnt.Dexterity*5)+' / +'+(cnt.Intelligence*5)+')':'No attribute nodes allocated.';
   if(typeof hitLabel==='function')hitLabel();
   stageDiff();if($('stLvl'))$('stLvl').placeholder='~'+estLevel(cur);
-  try{localStorage.setItem('poe2tree-v2',JSON.stringify(ser()))}catch(e){}
+  try{localStorage.setItem(LSP+'v2',JSON.stringify(ser()))}catch(e){}
   draw();
 }
 
@@ -608,12 +611,12 @@ $('binf').addEventListener('change',async e=>{const fs=[...e.target.files];e.tar
     const r=importBuilds(list);load(r.o);$('bname').value=r.name.slice(0,60);
     msg('Imported '+list.length+' file'+(list.length>1?'s':'')+(r.author?' by '+r.author:'')+' into '+ST.length+' stage'+(ST.length>1?'s':''))}
   catch(err){msg('That file could not be read as a Build Planner file.')}});
-function builds(){try{return JSON.parse(localStorage.getItem('poe2tree-builds')||'{}')}catch(e){return {}}}
+function builds(){try{return JSON.parse(localStorage.getItem(LSP+'builds')||'{}')}catch(e){return {}}}
 function listBuilds(sel){const b=builds(),k=Object.keys(b).sort();$('blist').innerHTML='<option value="">'+(k.length?'Load a saved build…':'No saved builds yet')+'</option>'+k.map(n=>'<option'+(n===sel?' selected':'')+'>'+esc(n)+'</option>').join('')}
 const msg=t=>{$('bmsg').textContent=t};
-$('bsave').addEventListener('click',()=>{const n=$('bname').value.trim()||($('cls').selectedOptions[0].text+' '+$('asc').selectedOptions[0]?.text);const b=builds();b[n]=ser();try{localStorage.setItem('poe2tree-builds',JSON.stringify(b));listBuilds(n);msg('Saved "'+n+'" in this browser')}catch(e){msg('This browser blocked saving. Use Copy build code instead.')}});
+$('bsave').addEventListener('click',()=>{const n=$('bname').value.trim()||($('cls').selectedOptions[0].text+' '+$('asc').selectedOptions[0]?.text);const b=builds();b[n]=ser();try{localStorage.setItem(LSP+'builds',JSON.stringify(b));listBuilds(n);msg('Saved "'+n+'" in this browser')}catch(e){msg('This browser blocked saving. Use Copy build code instead.')}});
 $('blist').addEventListener('change',e=>{const b=builds()[e.target.value];if(b){load(b);$('bname').value=e.target.value;msg('Loaded "'+e.target.value+'"')}});
-$('bdel').addEventListener('click',()=>{const n=$('blist').value;if(!n)return;const b=builds();delete b[n];try{localStorage.setItem('poe2tree-builds',JSON.stringify(b))}catch(e){}listBuilds();msg('Deleted "'+n+'"')});
+$('bdel').addEventListener('click',()=>{const n=$('blist').value;if(!n)return;const b=builds();delete b[n];try{localStorage.setItem(LSP+'builds',JSON.stringify(b))}catch(e){}listBuilds();msg('Deleted "'+n+'"')});
 $('bcopy').addEventListener('click',async()=>{const c=packBuild(ser());$('code').value=c;try{await navigator.clipboard.writeText(c);msg('Build code copied. Paste it here on any device to load it.')}catch(e){$('impbox').classList.remove('hide');$('code').select();msg('Copy was blocked, so the code is in the box below.')}});
 $('bimp').addEventListener('click',()=>{$('impbox').classList.toggle('hide');$('code').focus()});
 $('bload').addEventListener('click',()=>{try{load(readCode($('code').value));msg('Build loaded')}catch(e){msg('That code could not be read.')}});
@@ -624,7 +627,7 @@ $('bfile').addEventListener('click',async()=>{gcEvent('download-build');const b=
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=(b.name.replace(/[^A-Za-z0-9 _-]/g,'').trim()||'build')+'.build';document.body.appendChild(a);a.click();a.remove();
     msg('Saved. Put it in Documents/My Games/Path of Exile 2/BuildPlanner, then pick it from the Build Planner button on your in-game tree.')}catch(e){}
   try{await navigator.clipboard.writeText(txt)}catch(e){}});
-const saveOpt=()=>{try{localStorage.setItem('poe2tree-opt',JSON.stringify({n:NAMES,c:COLOR}))}catch(e){}};
+const saveOpt=()=>{try{localStorage.setItem(LSP+'opt',JSON.stringify({n:NAMES,c:COLOR}))}catch(e){}};
 $('optNames').addEventListener('change',e=>{NAMES=e.target.checked;saveOpt();draw()});
 $('optColor').addEventListener('change',e=>{COLOR=e.target.checked;saveOpt();draw()});
 $('bshort').addEventListener('click',async()=>{gcEvent('shorten-link');
@@ -638,9 +641,9 @@ $('bshort').addEventListener('click',async()=>{gcEvent('shorten-link');
     throw 0}
   catch(e){show('Your browser blocked the direct request.',fallback,'Open is.gd to get the short link')}
 });
-$('jr').addEventListener('change',e=>{JR=+e.target.value;try{localStorage.setItem('poe2tree-jr',e.target.value)}catch(_){}draw()});
+$('jr').addEventListener('change',e=>{JR=+e.target.value;try{localStorage.setItem(LSP+'jr',e.target.value)}catch(_){}draw()});
 window.addEventListener('hashchange',()=>{if(location.hash.length>8)try{load(readCode(location.hash));msg('Loaded the tree from the link')}catch(e){}});
-$('chg').addEventListener('click',()=>{showCh=!showCh;$('chg').setAttribute('aria-pressed',showCh);$('chg').style.borderColor=showCh?'#c58cff':'';$('chg').style.color=showCh?'#c58cff':'';$('legend').classList.toggle('hide',!showCh);try{localStorage.setItem('poe2tree-ch',showCh?'1':'')}catch(e){}draw()});
+$('chg').addEventListener('click',()=>{showCh=!showCh;$('chg').setAttribute('aria-pressed',showCh);$('chg').style.borderColor=showCh?'#c58cff':'';$('chg').style.color=showCh?'#c58cff':'';$('legend').classList.toggle('hide',!showCh);try{localStorage.setItem(LSP+'ch',showCh?'1':'')}catch(e){}draw()});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();undo()}});
 $('mode').addEventListener('click',()=>{attrMode=!attrMode;$('mode').setAttribute('aria-pressed',attrMode);$('mode').style.borderColor=attrMode?'#e0b354':'';$('mode').style.color=attrMode?'#e0b354':''});
 function search(){
@@ -697,14 +700,14 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*0.001
     $('cls').innerHTML=cl.map(([c,i])=>'<option value="'+i+'">'+esc(c)+'</option>').join('');
     $('load').remove();size();fit();
     const vals=Object.values(CH);$('cn').textContent=vals.filter(v=>v===1).length;$('cc').textContent=vals.filter(v=>v!==1).length;
-    try{if(localStorage.getItem('poe2tree-ch'))$('chg').click()}catch(e){}
+    try{if(localStorage.getItem(LSP+'ch'))$('chg').click()}catch(e){}
     await gp;listBuilds();renderStages();
     let ok=false;
     if(location.hash.length>8)try{load(readCode(location.hash));ok=true;msg('Loaded the tree from the link')}catch(e){}
-    try{const o=JSON.parse(localStorage.getItem('poe2tree-opt')||'null');if(o){NAMES=o.n!==false;COLOR=!!o.c;$('optNames').checked=NAMES;$('optColor').checked=COLOR}}catch(e){}
-    try{const j=localStorage.getItem('poe2tree-jr');if(j){$('jr').value=j;JR=+j}}catch(e){}
-    if(!ok)try{const v2=JSON.parse(localStorage.getItem('poe2tree-v2'));if(v2){load(v2);ok=true}}catch(e){}
-    if(!ok)try{const v1=JSON.parse(localStorage.getItem('poe2tree-v1'));if(v1&&CLASSES[v1.c]){load({c:CLASSES[v1.c],a:v1.a,A:v1.A.map(i=>N[i]&&N[i][8]),B:v1.B.map(i=>N[i]&&N[i][8])});ok=true}}catch(e){}
+    try{const o=JSON.parse(localStorage.getItem(LSP+'opt')||'null');if(o){NAMES=o.n!==false;COLOR=!!o.c;$('optNames').checked=NAMES;$('optColor').checked=COLOR}}catch(e){}
+    try{const j=localStorage.getItem(LSP+'jr');if(j){$('jr').value=j;JR=+j}}catch(e){}
+    if(!ok)try{const v2=JSON.parse(localStorage.getItem(LSP+'v2'));if(v2){load(v2);ok=true}}catch(e){}
+    if(!ok)try{const v1=JSON.parse(localStorage.getItem(LSP+'v1'));if(v1&&CLASSES[v1.c]){load({c:CLASSES[v1.c],a:v1.a,A:v1.A.map(i=>N[i]&&N[i][8]),B:v1.B.map(i=>N[i]&&N[i][8])});ok=true}}catch(e){}
     if(!ok){const si=CLASSES.indexOf('Shadow');$('cls').value=si;setClass(si);setAsc('Shadow2')}
     hist=[];
   }catch(err){$('load').textContent='Could not load the tree data.'}

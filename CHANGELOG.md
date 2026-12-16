@@ -5,10 +5,11 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ## [0.14.2] - 2026-12-16
 
 ### Added
-- A staging copy of the site at /poe2-tree-viewer/staging/, built from the `dev` branch, for checking changes before they go live. It shows a STAGING banner, is hidden from search engines and isn't counted in visit stats.
+- A staging copy of the site at /poe2-tree-viewer/staging/, built from the `dev` branch, for checking changes before they go live. It shows a STAGING banner, is hidden from search engines and isn't counted in visit stats. It keeps its own saved builds and settings, separate from the live site's.
 
 ### Fixed
 - The comment describing the compact build code format was out of date (it described format 4 with four id sets; the code writes formats 5 and 6 with six id sets and an optional gem block).
+- The staging banner showed the commit time in Eastern time but labelled it UTC.
 
 ## [0.14.1] - 2026-12-11
 
