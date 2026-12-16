@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.15.0] - 2026-12-16
 
 ### Added
 - A build description on the Summary tab, and optional notes for each stage on the Gems tab.
@@ -11,7 +11,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Descriptions, stage notes, and per-stage priorities are included in saved builds, undo, Copy summary, and the `.build` export, and come back when that `.build` is imported. The export now lists stage names as "Stages: Act 1 | Act 2" so an import can restore them.
 - Sidebar tabs: Summary, Gems, Builds, View, and About, instead of one long scrolling panel. The last open tab is remembered, the arrow keys move between tabs, and status messages show on every tab.
 - `CONTRIBUTING.md` and a pull request template. Pull requests go to `dev`.
-- An automatic check on every pull request: `tests/smoke_test.py` loads the site in a headless browser and checks loading, saved share links (formats 5 and 6 and the older JSON links), share link round trips on every stage, and the `.build` export.
+- An automatic check on every pull request: `tests/smoke_test.py` loads the site in a headless browser and checks loading, saved share links (formats 5, 6, and 7, and the older JSON links), share link round trips on every stage, notes and per-stage priority, the sidebar tabs, and the `.build` export and re-import.
 
 ### Fixed
 - The share code comment said each stage stores six id sets. It stores eight: added and removed for the tree, the ascendancy, Set 1, and Set 2.
