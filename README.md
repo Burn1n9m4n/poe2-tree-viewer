@@ -83,6 +83,17 @@ GitHub Pages serves the `docs` folder from the `main` branch.
 | Optional short links | [is.gd](https://is.gd/), only when you press Shorten link | is.gd's terms of use |
 | Fonts | Cinzel and Inter from [Google Fonts](https://fonts.google.com/) | SIL Open Font License |
 
+## Development workflow
+
+Changes go through a `dev` branch and a staging site before they reach the live site.
+
+1. Commit to `dev` (or merge a feature branch into it).
+2. The site rebuilds within a couple of minutes. Staging, built from `dev`, is at https://burn1n9m4n.github.io/poe2-tree-viewer/staging/. It shows an orange STAGING banner with the commit, is hidden from search engines and isn't counted in visit stats.
+3. Check the change on staging.
+4. Open a pull request from `dev` into `main`. Merging it updates the live site. If the merge adds a new version to `CHANGELOG.md`, a release is created too.
+
+`.github/workflows/pages.yml` builds both sites (production from `main`, staging from `dev`). `.github/workflows/staging.yml` starts that build when `dev` changes.
+
 ## Changelog and releases
 
 See [CHANGELOG.md](CHANGELOG.md). Releases are automatic: when a new version heading lands at the top of the changelog on `main`, the Release workflow in `.github/workflows/release.yml` creates the tag and a GitHub release with that version's notes.

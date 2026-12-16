@@ -1,0 +1,21 @@
+name: Update staging
+
+# A push to dev rebuilds the staging site at /poe2-tree-viewer/staging/.
+# It starts "Deploy site" on main, which rebuilds both production (from main)
+# and staging (from dev). A workflow_dispatch started with the workflow token
+# is one of the events GitHub allows to start another workflow run.
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  actions: write
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the site deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "${{ github.repository }}" --ref main

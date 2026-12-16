@@ -1,0 +1,70 @@
+name: Deploy site
+
+# Builds the GitHub Pages site from two branches:
+#   main -> https://burn1n9m4n.github.io/poe2-tree-viewer/          (production)
+#   dev  -> https://burn1n9m4n.github.io/poe2-tree-viewer/staging/  (staging, for QA)
+# Runs on every push to main. Pushes to dev start it through staging.yml,
+# so the deploy itself always runs from main, which the github-pages environment allows.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+
+      - name: Check out dev
+        id: dev
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: dev
+          path: dev
+
+      - name: Assemble the site
+        run: |
+          mkdir -p _site
+          cp -r main/docs/. _site/
+          if [ -d dev/docs ]; then
+            mkdir -p _site/staging
+            cp -r dev/docs/. _site/staging/
+            sha=$(git -C dev rev-parse --short HEAD)
+            when=$(git -C dev log -1 --format=%cd --date=format:'%Y-%m-%d %H:%M')
+            # Keep staging out of search results and mark it clearly as a test build.
+            sed -i 's#<head>#<head>\n<meta name="robots" content="noindex">#' _site/staging/index.html
+            banner="<div id=\"stagingBanner\" style=\"position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9999;background:#b45309;color:#fff;font:600 12px Inter,sans-serif;padding:3px 12px;border-radius:0 0 6px 6px;pointer-events:none\">STAGING: dev @ ${sha} (${when} UTC)</div>"
+            sed -i "s|<body>|<body>\n${banner}|" _site/staging/index.html
+            echo "Staging built from dev @ ${sha}"
+          else
+            echo "No dev branch yet, building production only."
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
