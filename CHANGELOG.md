@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.16.0] - 2026-12-16
 
 ### Added
 - Jewel radius per socket. The View tab lists every allocated jewel socket (main tree and both weapon sets) with its own radius: Default, Off, Small, Medium, Large, or Very Large. Shift-click or Pick mode on a socket cycles through them, and Go jumps to it on the tree. The old setting is now the default for every socket, and is still what hovering shows.
