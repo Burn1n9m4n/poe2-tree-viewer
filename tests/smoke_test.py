@@ -27,6 +27,7 @@ SHARE_LINKS = {
     "format5-crimson-1-stage.hash": [["71", "14", "14", "6"]],
     "format7-notes-per-stage-priority.hash": [["17", "0", "0", "0"], ["59", "15", "15", "4"], ["71", "24", "24", "6"]],
     "legacy-json-v2.hash": None,  # older link format: only checks that it loads without errors
+    "json-two-jewel-sockets.hash": [["22", "0", "0", "0"]],
 }
 
 # What the format 7 fixture holds besides the tree: a build description, notes on stages 1 and 2,
@@ -165,14 +166,74 @@ def main():
         pg.uncheck("#gpshared")
         check(notes_state()["first"] == ["Ethereal Knives"] * 3, "shared priority on then off copies the list to every stage")
 
-        # 5. Sidebar tabs: each tab shows only its own panel.
+        # 5. New build: first click only asks; the second clears everything; Undo brings it back;
+        #    a reload keeps the blank build (it isn't restored from the old autosave).
+        pg.goto("about:blank")
+        pg.goto(base + open(os.path.join(FIXTURES, "format7-notes-per-stage-priority.hash")).read().strip())
+        pg.wait_for_timeout(1500)
+        pg.click("#newb")
+        check(pg.locator("#stages .tab").count() == 3, "New build: first click only asks for confirmation")
+        pg.click("#newb")
+        pg.wait_for_timeout(300)
+        pg.click("#tab-gems")
+        blank = {"stages": pg.locator("#stages .tab").count(), "points": points(pg), "gems": pg.locator("#gems .gem").count(),
+                 "note": pg.input_value("#snote"), "desc": pg.input_value("#bdesc"), "hash": pg.evaluate("location.hash")}
+        check(blank == {"stages": 1, "points": ["0", "0", "0", "0"], "gems": 0, "note": "", "desc": "", "hash": ""},
+              f"New build clears stages, points, gems, notes, description, and the link, found {blank}")
+        pg.click("#undo")
+        pg.wait_for_timeout(300)
+        check(pg.locator("#stages .tab").count() == 3 and pg.input_value("#bdesc") == F7_DESC, "Undo after New build brings the old build back")
+        pg.click("#newb")
+        pg.click("#newb")
+        pg.wait_for_timeout(800)
+        pg.reload()
+        pg.wait_for_timeout(1500)
+        check(pg.locator("#stages .tab").count() == 1 and points(pg) == ["0", "0", "0", "0"], "after New build, a reload stays blank")
+
+        # 6. Jewel radius per socket: set from the list and by Shift-click, and kept through a share link
+        #    and a .build export and import.
+        def sockets():
+            pg.click("#tab-view")
+            n = pg.locator("#jlist select").count()
+            return [pg.eval_on_selector(f"#jlist li:nth-child({k + 1}) select", "e => e.options[e.selectedIndex].text") for k in range(n)]
+
+        pg.goto("about:blank")
+        pg.goto(base + open(os.path.join(FIXTURES, "json-two-jewel-sockets.hash")).read().strip())
+        pg.wait_for_timeout(1500)
+        check(sockets() == ["Default", "Default"], f"jewel sockets listed with the default radius, found {sockets()}")
+        pg.select_option("#jlist li:nth-child(1) select", "4")
+        second = pg.get_attribute("#jlist li:nth-child(2) select", "data-i")
+        pg.evaluate(f"click({second}, true)")
+        pg.evaluate(f"click({second}, true)")
+        want_j = ["Large", "Small"]
+        check(sockets() == want_j, f"radius set from the list and by Shift-click, found {sockets()}")
+        link = pg.evaluate("shareURL()")
+        pg.goto("about:blank")
+        pg.goto(link)
+        pg.wait_for_timeout(1500)
+        check(sockets() == want_j, "share link keeps each socket's radius")
+        pg.click("#tab-builds")
+        with pg.expect_download() as dl:
+            pg.click("#bfile")
+        notes = [x.get("additional_text") for x in json.load(open(dl.value.path()))["passives"] if isinstance(x, dict)]
+        check("Jewel radius: Large" in notes and "Jewel radius: Small" in notes, ".build export notes each socket's radius")
+        pg.click("#newb")
+        pg.click("#newb")
+        pg.set_input_files("#binf", dl.value.path())
+        pg.wait_for_timeout(800)
+        check(sockets() == want_j, ".build import restores each socket's radius")
+
+        # 7. Sidebar tabs: each tab shows only its own panel.
         tabs = ["summary", "gems", "builds", "view", "about"]
         for t in tabs:
             pg.click(f"#tab-{t}")
             shown = [x for x in tabs if pg.is_visible(f"#panel-{x}")]
             check(shown == [t], f"tab {t} shows only its panel, found {shown}")
 
-        # 6. The .build export is valid JSON with passives and skills.
+        # 8. The .build export is valid JSON with passives and skills.
+        pg.goto("about:blank")
+        pg.goto(base + open(os.path.join(FIXTURES, "format6-guythatdies-3-stages.hash")).read().strip())
+        pg.wait_for_timeout(1500)
         errors.clear()
         pg.click("#tab-builds")
         with pg.expect_download() as dl:
